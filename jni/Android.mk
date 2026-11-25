@@ -15,7 +15,7 @@ LOCAL_SRC_FILES := \
 LOCAL_LDLIBS     := -ldl -llog -landroid
 LOCAL_STATIC_LIBRARIES := android_native_app_glue
 LOCAL_C_INCLUDES := yip/extern
-LOCAL_CFLAGS     := -DDUMMY
+LOCAL_CFLAGS     := -std=gnu11
 
 include $(BUILD_SHARED_LIBRARY)
 

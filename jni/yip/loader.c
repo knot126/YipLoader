@@ -273,7 +273,7 @@ static int YipLoader_ZIPFileNameIterationCallback(YipModIterationContext *contex
 	
 	void *handle = dlopen(name, RTLD_NOW | RTLD_GLOBAL);
 	
-	char *error = NULL;
+	const char *error = NULL;
 	
 	if (!handle) {
 		error = dlerror();
