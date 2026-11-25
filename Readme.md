@@ -15,3 +15,5 @@ Install the Android NDK version r10d or later, then build using:
 ```
 ndk-build
 ```
+
+You can download old versions of the Android NDK from [the Internet Archive](https://web.archive.org/web/*/dl.google.com/android/ndk/*).
