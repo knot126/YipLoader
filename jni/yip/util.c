@@ -24,6 +24,8 @@
  * SOFTWARE.
  */
 
+#ifdef ANDROID
+
 #include <dlfcn.h>
 
 #include "util.h"
@@ -63,3 +65,25 @@ int YipLoader_GetAppSDK(void) {
 		return -1;
 	}
 }
+
+#else
+
+int YipLoader_GetDeviceSDK(void) {
+	/**
+	 * Get the SDK level of the device this app is running on. If less than 24,
+	 * this returns -1.
+	 */
+	
+	return -1;
+}
+
+int YipLoader_GetAppSDK(void) {
+	/**
+	 * Get the target SDK of the currently running app. This may return -1 if
+	 * the system is running target SDK less than 24.
+	 */
+	
+	return -1;
+}
+
+#endif

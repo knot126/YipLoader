@@ -263,5 +263,9 @@ const YipModInfoStatic *YipGetModList(void) {
 	 * Get the first node in a linked-list of loaded mods
 	 */
 	
+#ifdef ANDROID
 	return (YipModInfoStatic *) gModChain;
+#else
+	return NULL; // For now the PC loader doesn't support mods
+#endif
 }

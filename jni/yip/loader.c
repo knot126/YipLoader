@@ -24,8 +24,7 @@
  * SOFTWARE.
  */
 
-#include <android_native_app_glue.h>
-#include <android/log.h>
+#include "platform.h"
 #include <dlfcn.h>
 #include <string.h>
 #include <stdlib.h>
@@ -36,18 +35,23 @@
 
 #include "util.h"
 #include "arch.h"
-#include "jnistuff.h"
-#include "apkiter.h"
 #include "loader.h"
 #include "yiploader.h"
+
+#ifdef ANDROID
+#include "jnistuff.h"
+#include "apkiter.h"
+#endif
 
 /* Shim-wide globals. They are kept here since they are used here most. */
 struct android_app *gApp;
 Leaf *gLeaf;
+#ifdef ANDROID
 void *gLibAndroid;
 void *gLibC;
-char *gGameName;
 char *gPackageCodePath;
+#endif
+char *gGameName;
 YipLoader_LinearAllocator gPreSegmentAllocator;
 YipLoader_LinearAllocator gPostSegmentAllocator;
 
@@ -61,6 +65,7 @@ const char *YipLoader_EarlyInit(void) {
 	// dynamically load libandroid.so for functions that might not be available
 	// in older api levels and thus cannot be statically linked if we want to
 	// keep running on these older versions.
+#ifdef ANDROID
 	gLibAndroid = dlopen("libandroid.so", RTLD_NOW | RTLD_GLOBAL);
 	
 	if (!gLibAndroid) {
@@ -73,6 +78,7 @@ const char *YipLoader_EarlyInit(void) {
 	if (!gLibC) {
 		return "Loading libc.so failed";
 	}
+#endif
 	
 	return NULL;
 }
@@ -87,6 +93,7 @@ void YipLoader_Release(void) {
 }
 
 /* Game loading */
+#ifdef ANDROID
 static inline AAsset *YipLoader_LoadMainSharedObject(const char *path, const void **data, size_t *length) {
 	AAssetManager *asset_manager = gApp->activity->assetManager;
 	
@@ -151,6 +158,7 @@ static inline char *YipLoader_NameOfGameFromObjectPath(const char *path) {
 	
 	return strndup(lib, end - lib);
 }
+#endif
 
 // Because the main use of the pre and post segments is for trampolines, which
 // are generally shorter on 32-bit arches, we specify less pre and post space

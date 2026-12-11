@@ -24,8 +24,7 @@
  * SOFTWARE.
  */
 
-#include <android_native_app_glue.h>
-#include <android/log.h>
+#include "platform.h"
 #include <string.h>
 #include <stdlib.h>
 
@@ -85,3 +84,9 @@ void android_main(struct android_app *app) {
 	
 	func(app);
 }
+
+#ifndef ANDROID
+int main(int argc, const char *argv[]) {
+	struct android_app *app = malloc(sizeof *app);
+}
+#endif

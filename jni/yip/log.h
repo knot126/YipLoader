@@ -26,11 +26,24 @@
 
 #pragma once
 
-#include <android/log.h>
-
 #define TAG "YipLoader"
+
+#ifdef ANDROID
+
+#include <android/log.h>
 
 #define LogI(...) __android_log_print(ANDROID_LOG_INFO, TAG, __VA_ARGS__)
 #define LogW(...) __android_log_print(ANDROID_LOG_WARN, TAG, __VA_ARGS__)
 #define LogE(...) __android_log_print(ANDROID_LOG_ERROR, TAG, __VA_ARGS__)
 #define LogF(...) __android_log_print(ANDROID_LOG_FATAL, TAG, __VA_ARGS__)
+
+#else
+
+#include <stdio.h>
+
+#define LogI(...) fprintf(stderr, __VA_ARGS__)
+#define LogW(...) fprintf(stderr, __VA_ARGS__)
+#define LogE(...) fprintf(stderr, __VA_ARGS__)
+#define LogF(...) fprintf(stderr, __VA_ARGS__)
+
+#endif
