@@ -30,6 +30,8 @@
 #include "yiploader.h"
 
 /// @section leafhook_setup
+#ifdef ANDROID // LeafHook is deprecated and only used on Android
+
 #if defined(__ARM_ARCH_7A__)
 #define LH_AARCH32
 #define LH_HOOK_SIZE 12
@@ -42,6 +44,8 @@
 
 #define LEAFHOOK_IMPLEMENTATION
 #include "extern/leafhook.h"
+
+#endif
 /// end of that
 
 /// @section leaf_detours_setup
@@ -60,11 +64,16 @@ void *YipLookupSymbol(const char *symbol) {
 LHHooker *gHookingContext;
 
 static bool YipLoader_HookInit(void) {
+#ifdef ANDROID
 	gHookingContext = LHHookerCreate();
 	
 	return !!gHookingContext;
+#else
+	return true;
+#endif
 }
 
+#ifdef ANDROID
 #define ENSURE_HOOKING_CONTEXT() if (!gHookingContext) {\
 		if (!YipLoader_HookInit()) {\
 			LogE("Could not start LeafHook library");\
@@ -93,6 +102,7 @@ static void *YipHookFunction_LeafHookImpl(void *function, size_t function_size, 
 	
 	return NULL;
 }
+#endif
 
 static void *YipReplaceFunction_DetoursImpl(void *function, size_t function_size, void *hook) {
 	/**
@@ -135,8 +145,12 @@ void *YipHookFunction(const char *symbol, void *hook, bool replace) {
 		return YipReplaceFunction_DetoursImpl((void *) sym_info->st_value, sym_info->st_size, hook);
 	}
 	else {
+#ifdef ANDROID
 		return YipHookFunction_LeafHookImpl((void *) sym_info->st_value, sym_info->st_size, hook);
+#endif
 	}
+	
+	return NULL;
 }
 
 void *YipHookFunctionAt(size_t vaddr, void *hook, bool replace) {
@@ -159,8 +173,12 @@ void *YipHookFunctionAt(size_t vaddr, void *hook, bool replace) {
 		return YipReplaceFunction_DetoursImpl(function, 0xffffff, hook);
 	}
 	else {
+#ifdef ANDROID
 		return YipHookFunction_LeafHookImpl(function, 0xffffff, hook);
+#endif
 	}
+	
+	return NULL;
 }
 
 void *YipHookFunctionPointer(void *funcptr, void *hook, bool replace) {
@@ -172,8 +190,12 @@ void *YipHookFunctionPointer(void *funcptr, void *hook, bool replace) {
 		return YipReplaceFunction_DetoursImpl(funcptr, 0xffffff, hook);
 	}
 	else {
+#ifdef ANDROID
 		return YipHookFunction_LeafHookImpl(funcptr, 0xffffff, hook);
+#endif
 	}
+	
+	return NULL;
 }
 
 bool YipPatch(size_t vaddr, YipBuffer buffer) {

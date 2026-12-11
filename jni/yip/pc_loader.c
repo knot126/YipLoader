@@ -46,7 +46,8 @@
 
 /* Shim-wide globals. They are kept here since they are used here most. */
 struct android_app *gApp;
-Leaf *gLeaf;
+Leaf *gLeaf; // NOTE: For the PC loader, all mods are also loaded using Leaf.
+char *gBasePath;
 char *gGameName;
 YipLoader_LinearAllocator gPreSegmentAllocator;
 YipLoader_LinearAllocator gPostSegmentAllocator;
@@ -86,13 +87,14 @@ void YipLoader_Release(void) {
 
 const char *YipLoader_LoadGame(void) {
 	/**
-	 * Find and load the main game binary
+	 * Find and load the game and mods
 	 */
 	
 	// Create an instance of Leaf for loading the main binary
 	LeafParams params = {
 		.pre_extra_size = YIP_PRE_SPACE,
 		.post_extra_size = YIP_POST_SPACE,
+		.flags = LEAF_DONT_INIT,
 	};
 	
 	gLeaf = LeafInit(&params);
@@ -109,15 +111,6 @@ const char *YipLoader_LoadGame(void) {
 	}
 	
 	LogI("Found game object: %s", so_path);
-	
-	// Find name of game
-	gGameName = NULL;//YipLoader_NameOfGameFromObjectPath(so_path);
-	
-	if (!gGameName) {
-		return "Could not parse game name from object path";
-	}
-	
-	LogI("Found game name: %s", gGameName);
 	
 	// Load the contents of the game's library
 	const void *data;

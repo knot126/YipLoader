@@ -86,11 +86,27 @@ void android_main(struct android_app *app) {
 }
 
 #ifndef ANDROID
+#ifdef __linux__
+#include <linux/limits.h>
+#endif
+
+static char *get_real_path(const char *path) {
+	char out[PATH_MAX];
+	return strdup(realpath(path, out));
+}
+
 int main(int argc, const char *argv[]) {
+	if (argc < 2) {
+		LogF("First argument should be path to extracted APK");
+		return 1;
+	}
+	
+	gBasePath = get_real_path(argv[1]);
+	
 	struct android_app *app = malloc(sizeof *app);
 	
 	if (!app) {
-		LogF("Could not initialise android_app struct.");
+		LogF("Could not initialise struct android_app");
 		return 1;
 	}
 	

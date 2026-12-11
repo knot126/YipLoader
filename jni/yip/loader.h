@@ -33,10 +33,14 @@
 /* Globals */
 extern struct android_app *gApp;
 extern Leaf *gLeaf;
+#ifdef ANDROID
 extern void *gLibAndroid;
 extern void *gLibC;
-extern char *gGameName;
 extern char *gPackageCodePath;
+#else
+extern char *gBasePath;
+#endif
+extern char *gGameName;
 extern YipModInfo *gModChain;
 extern YipLoader_LinearAllocator gPreSegmentAllocator;
 extern YipLoader_LinearAllocator gPostSegmentAllocator;

@@ -39,11 +39,21 @@
 
 #else
 
+#include <stdarg.h>
 #include <stdio.h>
 
-#define LogI(...) fprintf(stderr, __VA_ARGS__)
-#define LogW(...) fprintf(stderr, __VA_ARGS__)
-#define LogE(...) fprintf(stderr, __VA_ARGS__)
-#define LogF(...) fprintf(stderr, __VA_ARGS__)
+static inline void __log__(const char *type, const char *format, ...) {
+	va_list args;
+	va_start(args, format);
+	fprintf(stderr, "[%s] YipLoader: ", type);
+	vfprintf(stderr, format, args);
+	fprintf(stderr, "\n");
+	va_end(args);
+}
+
+#define LogI(...) __log__("I", __VA_ARGS__)
+#define LogW(...) __log__("W", __VA_ARGS__)
+#define LogE(...) __log__("E", __VA_ARGS__)
+#define LogF(...) __log__("F", __VA_ARGS__)
 
 #endif
