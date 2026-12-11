@@ -88,5 +88,14 @@ void android_main(struct android_app *app) {
 #ifndef ANDROID
 int main(int argc, const char *argv[]) {
 	struct android_app *app = malloc(sizeof *app);
+	
+	if (!app) {
+		LogF("Could not initialise android_app struct.");
+		return 1;
+	}
+	
+	android_main(app);
+	
+	return 0;
 }
 #endif
