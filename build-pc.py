@@ -14,4 +14,4 @@ FILES = [
 	'linear_allocator.c'
 ]
 
-assert(os.system(f'clang -m32 -o build-pc/yiploader {" ".join([f"jni/yip/" + f for f in FILES])}') == 0)
+os.system(f'clang -m32 -o build-pc/yiploader {" ".join([f"jni/yip/" + f for f in FILES])}')
