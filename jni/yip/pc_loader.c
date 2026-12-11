@@ -29,6 +29,7 @@
 #include <dlfcn.h>
 #include <string.h>
 #include <stdlib.h>
+#include <dirent.h>
 
 #define LEAF_IMPLEMENTATION
 #include "extern/leaf.h"
@@ -39,16 +40,12 @@
 #include "loader.h"
 #include "yiploader.h"
 
-#ifdef ANDROID
-#include "jnistuff.h"
-#include "apkiter.h"
-#endif
-
 /* Shim-wide globals. They are kept here since they are used here most. */
 struct android_app *gApp;
 Leaf *gLeaf; // NOTE: For the PC loader, all mods are also loaded using Leaf.
 char *gBasePath;
 char *gGameName;
+void *gCompatibilityModuleHandle;
 YipLoader_LinearAllocator gPreSegmentAllocator;
 YipLoader_LinearAllocator gPostSegmentAllocator;
 
@@ -72,7 +69,48 @@ void YipLoader_Release(void) {
 }
 
 /* Game loading */
-// TODO
+char *YipLoader_FindGameObject(void) {
+	const char *middle = "/lib/" KN_ARCH_STRING "/";
+	
+	char dir_part[strlen(gBasePath) + strlen(middle) + 1];
+	strcpy(dir_part, gBasePath);
+	strcat(dir_part, middle);
+	
+	DIR *directory = opendir(dir_part);
+	
+	if (!directory) {
+		return NULL;
+	}
+	
+	struct dirent *ent;
+	
+	while (true) {
+		ent = readdir(directory);
+		
+		if (ent == NULL) {
+			break;
+		}
+		else if (!strcmp(ent->d_name, "libYipLoader.so") || !strcmp(ent->d_name, "..") || !strcmp(ent->d_name, ".")) {
+			ent = NULL;
+		}
+		else {
+			break;
+		}
+	}
+	
+	if (!ent) {
+		closedir(directory);
+		return NULL;
+	}
+	
+	char lib_path[strlen(dir_part) + strlen(ent->d_name) + 1];
+	strcpy(lib_path, dir_part);
+	strcat(lib_path, ent->d_name);
+	
+	closedir(directory);
+	
+	return strdup(lib_path);
+}
 
 // Because the main use of the pre and post segments is for trampolines, which
 // are generally shorter on 32-bit arches, we specify less pre and post space
@@ -85,10 +123,59 @@ void YipLoader_Release(void) {
 #define YIP_POST_SPACE (16 * 1024) // 16 KiB
 #endif
 
+const char *YipLoader_LoadCompatibilityModule(void) {
+	/**
+	 * The compatibility module is library native to the platform that provides
+	 * most of the actual compatibility layer. It provides hooks for functions
+	 * in the game (which unlike normal mods, run before the binary is even
+	 * initialised) and a custom symbol lookup function.
+	 */
+	
+	gCompatibilityModuleHandle = dlopen("libcompat.so", RTLD_NOW | RTLD_GLOBAL);
+	
+	if (!gCompatibilityModuleHandle) {
+		return "Compatibility module was not found";
+	}
+	
+	void *cm_library_open = dlsym(gCompatibilityModuleHandle, "cm_library_open");
+	void *cm_library_lookup = dlsym(gCompatibilityModuleHandle, "cm_library_lookup");
+	void *cm_library_close = dlsym(gCompatibilityModuleHandle, "cm_library_close");
+	
+	LeafSetLoaderCallbacks(gLeaf, cm_library_open, cm_library_lookup, cm_library_close);
+	
+	return NULL;
+}
+
+const char *YipLoader_InstallCompatibilityHooks(void) {
+	/**
+	 * Install hooks provided by the compatibility module before the ELF is
+	 * initted.
+	 */
+	
+	const char * const *cm_detours = dlsym(gCompatibilityModuleHandle, "cm_detours");
+	
+	if (!cm_detours) {
+		LogW("No compatibility detours are present");
+		return NULL;
+	}
+	
+	for (size_t i = 0; cm_detours[i] != NULL; i++) {
+		void *func = dlsym(gCompatibilityModuleHandle, cm_detours[i]);
+		
+		if (func) {
+			YipHookFunction(cm_detours[i], func, true);
+		}
+	}
+	
+	return NULL;
+}
+
 const char *YipLoader_LoadGame(void) {
 	/**
 	 * Find and load the game and mods
 	 */
+	
+	const char *error;
 	
 	// Create an instance of Leaf for loading the main binary
 	LeafParams params = {
@@ -103,8 +190,7 @@ const char *YipLoader_LoadGame(void) {
 		return "Leaf init failed";
 	}
 	
-	// Find shared object path for this game
-	char *so_path = NULL; //YipLoader_FindGameObject();
+	char *so_path = YipLoader_FindGameObject();
 	
 	if (!so_path) {
 		return "Could not find any shared object for the current archiecture";
@@ -112,25 +198,19 @@ const char *YipLoader_LoadGame(void) {
 	
 	LogI("Found game object: %s", so_path);
 	
-	// Load the contents of the game's library
-	const void *data;
-	size_t length;
-// 	AAsset *asset = NULL;//YipLoader_LoadMainSharedObject(so_path, &data, &length);
-// 	
-// 	if (!asset) {
-// 		return "Failed to load game shared object from shim native dir";
-// 	}
+	error = YipLoader_LoadCompatibilityModule();
 	
-	// Load from the buffer we just read
-	const char *error = LeafLoadFromBuffer(gLeaf, (void *) data, length);
+	if (error) {
+		LogE("Failed to load compatibility module: %s", error);
+	}
+	
+	error = LeafLoadFromFile(gLeaf, so_path);
 	
 	if (error) {
 		LogF("Leaf loading elf failed: %s", error);
 		return "Leaf loading elf failed";
 	}
 	
-	// Close asset handle, its not needed anymore
-	// AAsset_close(asset);
 	free(so_path);
 	
 	return NULL;

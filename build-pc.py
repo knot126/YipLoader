@@ -14,4 +14,4 @@ FILES = [
 	'linear_allocator.c'
 ]
 
-os.system(f'clang -m32 -o build-pc/yiploader {" ".join([f"jni/yip/" + f for f in FILES])}')
+os.system(f'clang -rdynamic -m32 -o build-pc/yiploader {" ".join([f"jni/yip/" + f for f in FILES])}')

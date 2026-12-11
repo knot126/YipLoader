@@ -41,7 +41,9 @@ extern char *gPackageCodePath;
 extern char *gBasePath;
 #endif
 extern char *gGameName;
+#ifdef ANDROID
 extern YipModInfo *gModChain;
+#endif
 extern YipLoader_LinearAllocator gPreSegmentAllocator;
 extern YipLoader_LinearAllocator gPostSegmentAllocator;
 

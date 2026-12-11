@@ -61,19 +61,15 @@ void *YipLookupSymbol(const char *symbol) {
 	return LeafSymbolAddr(gLeaf, symbol);
 }
 
+#ifdef ANDROID
 LHHooker *gHookingContext;
 
 static bool YipLoader_HookInit(void) {
-#ifdef ANDROID
 	gHookingContext = LHHookerCreate();
 	
 	return !!gHookingContext;
-#else
-	return true;
-#endif
 }
 
-#ifdef ANDROID
 #define ENSURE_HOOKING_CONTEXT() if (!gHookingContext) {\
 		if (!YipLoader_HookInit()) {\
 			LogE("Could not start LeafHook library");\
@@ -101,6 +97,10 @@ static void *YipHookFunction_LeafHookImpl(void *function, size_t function_size, 
 	}
 	
 	return NULL;
+}
+#else
+static bool YipLoader_HookInit(void) {
+	return true;
 }
 #endif
 
@@ -280,14 +280,12 @@ Leaf *YipGetLeafInstance(void) {
 	return gLeaf;
 }
 
+#ifdef ANDROID
 const YipModInfoStatic *YipGetModList(void) {
 	/**
 	 * Get the first node in a linked-list of loaded mods
 	 */
 	
-#ifdef ANDROID
 	return (YipModInfoStatic *) gModChain;
-#else
-	return NULL; // For now the PC loader doesn't support mods
-#endif
 }
+#endif
