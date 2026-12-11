@@ -134,14 +134,22 @@ const char *YipLoader_LoadCompatibilityModule(void) {
 	gCompatibilityModuleHandle = dlopen("libcompat.so", RTLD_NOW | RTLD_GLOBAL);
 	
 	if (!gCompatibilityModuleHandle) {
-		return "Compatibility module was not found";
+		return "compatibility module was not found";
 	}
 	
-	void *cm_library_open = dlsym(gCompatibilityModuleHandle, "cm_library_open");
-	void *cm_library_lookup = dlsym(gCompatibilityModuleHandle, "cm_library_lookup");
-	void *cm_library_close = dlsym(gCompatibilityModuleHandle, "cm_library_close");
+	gLeaf->dl_open = dlsym(gCompatibilityModuleHandle, "cm_library_open");
+	gLeaf->dl_sym = dlsym(gCompatibilityModuleHandle, "cm_library_lookup");
+	gLeaf->dl_close = dlsym(gCompatibilityModuleHandle, "cm_library_close");
 	
-	LeafSetLoaderCallbacks(gLeaf, cm_library_open, cm_library_lookup, cm_library_close);
+	if (!gLeaf->dl_open || !gLeaf->dl_sym || !gLeaf->dl_close) {
+		return "cm_library_open, cm_library_lookup, cm_library_close not found in libcompat";
+	}
+	
+	YipCsmInitFunc cm_init = dlsym(gCompatibilityModuleHandle, "cm_init");
+	
+	if (cm_init) {
+		cm_init(gApp);
+	}
 	
 	return NULL;
 }
@@ -210,6 +218,11 @@ const char *YipLoader_LoadGame(void) {
 		LogF("Leaf loading elf failed: %s", error);
 		return "Leaf loading elf failed";
 	}
+	
+	LogI("Loaded object from file: %s", so_path);
+	
+	YipLoader_InstallCompatibilityHooks();
+	LeafDoInit(gLeaf);
 	
 	free(so_path);
 	

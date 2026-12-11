@@ -14,4 +14,10 @@ FILES = [
 	'linear_allocator.c'
 ]
 
-os.system(f'clang -rdynamic -m32 -o build-pc/yiploader {" ".join([f"jni/yip/" + f for f in FILES])}')
+os.system(f'clang -rdynamic -m32 -g -o build-pc/yiploader {" ".join([f"jni/yip/" + f for f in FILES])}')
+
+CSM_FILES = [
+	'main.c'
+]
+
+os.system(f'clang -fpic -shared -m32 -g -Ijni/yip -o build-pc/libcompat.so {" ".join([f"csm/" + f for f in CSM_FILES])}')

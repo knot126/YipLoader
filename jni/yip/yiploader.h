@@ -8,6 +8,8 @@
 #include <stdint.h>
 #include "extern/leaf.h"
 
+struct android_app;
+
 /**
  * A generic buffer type
  */
@@ -92,6 +94,7 @@ typedef enum YipMemoryRegion {
  * Init, tick and destroy mod function types
  */
 typedef void (*YipModConstructor)(void);
+typedef void (*YipCsmInitFunc)(struct android_app *);
 
 // Utilities for mods (symbol lookup, getting current game, etc.)
 void *YipLookupSymbol(const char *symbol);
@@ -103,8 +106,6 @@ bool YipPatch(size_t vaddr, YipBuffer buffer);
 bool YipPatchv2(size_t vaddr, YipBuffer buffer, YipBuffer *original);
 
 void *YipAllocate(YipMemoryRegion region, size_t size);
-
-struct android_app;
 
 const char *YipGetGameName(void);
 struct android_app *YipGetAndroidAppStruct(void);
