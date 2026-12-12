@@ -131,10 +131,11 @@ const char *YipLoader_LoadCompatibilityModule(void) {
 	 * initialised) and a custom symbol lookup function.
 	 */
 	
-	gCompatibilityModuleHandle = dlopen("libcompat.so", RTLD_NOW | RTLD_GLOBAL);
+	gCompatibilityModuleHandle = dlopen("./libcompat.so", RTLD_NOW | RTLD_GLOBAL);
 	
 	if (!gCompatibilityModuleHandle) {
-		return "compatibility module was not found";
+		LogE("dlerror(): %s", dlerror());
+		return "compatibility module could not load";
 	}
 	
 	gLeaf->dl_open = dlsym(gCompatibilityModuleHandle, "cm_library_open");

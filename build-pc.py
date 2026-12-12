@@ -21,4 +21,4 @@ CSM_FILES = [
 	'shims.c'
 ]
 
-os.system(f'clang -fpic -shared -m32 -g -Ijni/yip -o build-pc/libcompat.so {" ".join([f"csm/" + f for f in CSM_FILES])}')
+os.system(f'clang -fpic -shared -m32 -g -Ijni/yip -o build-pc/libcompat.so {" ".join([f"csm/" + f for f in CSM_FILES])} -lm -ldl -lpthread -lGLESv2')

@@ -15,8 +15,13 @@ void ahhhhh(void) {
 }
 
 void *cm_library_lookup(struct Leaf *self, void *handle, const char *symbol) {
-	fprintf(stderr, "CSM Lookup: %s\n", symbol);
-	return ahhhhh;
+	char cm_name[strlen("cm_shim_") + strlen(symbol) + 1];
+	strcpy(cm_name, "cm_shim_");
+	strcat(cm_name, symbol);
+	
+	void *sym = dlsym(RTLD_DEFAULT, cm_name);
+	
+	return sym;
 }
 
 void cm_library_close(struct Leaf *self, void *handle) {

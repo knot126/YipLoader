@@ -29,6 +29,8 @@
 #define ANDROID_ABI __attribute__ ((sysv_abi))
 #define PREFIX(NAME) cm_shim_ ## NAME
 
+#define MUTEXFIX(p) *((pthread_mutex_t **) p)
+
 ANDROID_ABI int PREFIX(closedir)(DIR* param0) {
 	return closedir(param0);
 }
@@ -105,7 +107,7 @@ ANDROID_ABI char* PREFIX(setlocale)(int param0,  const char* param1) {
 // --------
 
 ANDROID_ABI int PREFIX(pthread_mutex_unlock)(pthread_mutex_t* param0)  {
-	return pthread_mutex_unlock(param0);
+	return pthread_mutex_unlock(MUTEXFIX(param0));
 }
 // --------
 
@@ -183,7 +185,7 @@ ANDROID_ABI int PREFIX(pthread_cond_destroy)(pthread_cond_t* param0)  {
 // --------
 
 ANDROID_ABI int PREFIX(pthread_cond_wait)(pthread_cond_t* param0,  pthread_mutex_t* param1)  {
-	return pthread_cond_wait(param0, param1);
+	return pthread_cond_wait(param0, MUTEXFIX(param1));
 }
 // --------
 
@@ -193,7 +195,9 @@ ANDROID_ABI pthread_t PREFIX(pthread_self)(void)  {
 // --------
 
 ANDROID_ABI int PREFIX(pthread_mutex_destroy)(pthread_mutex_t* param0)  {
-	return pthread_mutex_destroy(param0);
+	int ret = pthread_mutex_destroy(MUTEXFIX(param0));
+	free(param0);
+	return ret;
 }
 // --------
 
@@ -203,7 +207,17 @@ ANDROID_ABI int PREFIX(pthread_once)(pthread_once_t* param0,  void (*param1)(voi
 // --------
 
 ANDROID_ABI int PREFIX(pthread_mutex_init)(pthread_mutex_t* param0,  const pthread_mutexattr_t* param1)  {
-	return pthread_mutex_init(param0, param1);
+	pthread_mutex_t *mfix = malloc(sizeof(pthread_mutex_t));
+	
+	if (!mfix) {
+		return -1;
+	}
+	
+	int ret = pthread_mutex_init(mfix, param1);
+	
+	*((pthread_mutex_t **) param0) = mfix;
+	
+	return ret;
 }
 // --------
 
@@ -213,7 +227,7 @@ ANDROID_ABI int PREFIX(pthread_mutexattr_settype)(pthread_mutexattr_t* param0,  
 // --------
 
 ANDROID_ABI int PREFIX(pthread_mutex_lock)(pthread_mutex_t* param0)  {
-	return pthread_mutex_lock(param0);
+	return pthread_mutex_lock(MUTEXFIX(param0));
 }
 // --------
 
@@ -223,7 +237,7 @@ ANDROID_ABI int PREFIX(pthread_cond_broadcast)(pthread_cond_t* param0)  {
 // --------
 
 ANDROID_ABI int PREFIX(pthread_mutex_trylock)(pthread_mutex_t* param0)  {
-	return pthread_mutex_trylock(param0);
+	return pthread_mutex_trylock(MUTEXFIX(param0));
 }
 // --------
 
