@@ -171,7 +171,9 @@ const char *YipLoader_InstallCompatibilityHooks(void) {
 		void *func = dlsym(gCompatibilityModuleHandle, cm_detours[i]);
 		
 		if (func) {
-			YipHookFunction(cm_detours[i], func, true);
+			if (!YipHookFunction(cm_detours[i], func, true)) {
+				LogE("Failed to hook %s", cm_detours[i]);
+			}
 		}
 	}
 	

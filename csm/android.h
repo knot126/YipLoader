@@ -1,0 +1,182 @@
+
+#ifndef _ANDROID_NATIVE_APP_GLUE_H
+#define _ANDROID_NATIVE_APP_GLUE_H
+
+#include <poll.h>
+#include <pthread.h>
+#include <sched.h>
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+typedef uint8_t         jboolean;
+typedef int8_t          jbyte;
+typedef uint16_t        jchar;
+typedef int16_t         jshort;
+typedef int32_t         jint;
+typedef int64_t         jlong;
+typedef float           jfloat;
+typedef double          jdouble;
+typedef void*           jobject;
+typedef jobject         jclass;
+typedef jobject         jstring;
+typedef jobject         jarray;
+typedef jarray          jobjectArray;
+typedef jarray          jbooleanArray;
+typedef jarray          jbyteArray;
+typedef jarray          jcharArray;
+typedef jarray          jshortArray;
+typedef jarray          jintArray;
+typedef jarray          jlongArray;
+typedef jarray          jfloatArray;
+typedef jarray          jdoubleArray;
+typedef jobject         jthrowable;
+typedef jobject         jweak;
+
+struct JavaVM;
+typedef struct JavaVM JavaVM;
+
+struct JNIEnv;
+typedef struct JNIEnv JNIEnv;
+
+struct AInputEvent;
+typedef struct AInputEvent AInputEvent;
+
+struct AInputQueue;
+typedef struct AInputQueue AInputQueue;
+
+typedef struct ARect {
+    int32_t left;
+    int32_t top;
+    int32_t right;
+    int32_t bottom;
+} ARect;
+
+struct ANativeWindow;
+typedef struct ANativeWindow ANativeWindow;
+
+struct AAssetManager;
+typedef struct AAssetManager AAssetManager;
+
+struct AAssetDir;
+typedef struct AAssetDir AAssetDir;
+
+struct AAsset;
+typedef struct AAsset AAsset;
+
+struct AConfiguration;
+typedef struct AConfiguration AConfiguration;
+
+struct ALooper;
+typedef struct ALooper ALooper;
+
+struct ANativeActivityCallbacks;
+
+typedef struct ANativeActivity {
+    struct ANativeActivityCallbacks* callbacks;
+    JavaVM* vm;
+    JNIEnv* env;
+    jobject clazz;
+    const char* internalDataPath;
+    const char* externalDataPath;
+    int32_t sdkVersion;
+    void* instance;
+    AAssetManager* assetManager;
+    const char* obbPath;
+} ANativeActivity;
+
+typedef struct ANativeActivityCallbacks {
+    void (*onStart)(ANativeActivity* activity);
+    void (*onResume)(ANativeActivity* activity);
+    void* (*onSaveInstanceState)(ANativeActivity* activity, size_t* outSize);
+    void (*onPause)(ANativeActivity* activity);
+    void (*onStop)(ANativeActivity* activity);
+    void (*onDestroy)(ANativeActivity* activity);
+    void (*onWindowFocusChanged)(ANativeActivity* activity, int hasFocus);
+    void (*onNativeWindowCreated)(ANativeActivity* activity, ANativeWindow* window);
+    void (*onNativeWindowResized)(ANativeActivity* activity, ANativeWindow* window);
+    void (*onNativeWindowRedrawNeeded)(ANativeActivity* activity, ANativeWindow* window);
+    void (*onNativeWindowDestroyed)(ANativeActivity* activity, ANativeWindow* window);
+    void (*onInputQueueCreated)(ANativeActivity* activity, AInputQueue* queue);
+    void (*onInputQueueDestroyed)(ANativeActivity* activity, AInputQueue* queue);
+    void (*onContentRectChanged)(ANativeActivity* activity, const ARect* rect);
+    void (*onConfigurationChanged)(ANativeActivity* activity);
+    void (*onLowMemory)(ANativeActivity* activity);
+} ANativeActivityCallbacks;
+
+struct android_app;
+
+struct android_poll_source {
+    int32_t id;
+    struct android_app* app;
+    void (*process)(struct android_app* app, struct android_poll_source* source);
+};
+
+struct android_app {
+    void* userData;
+    void (*onAppCmd)(struct android_app* app, int32_t cmd);
+    int32_t (*onInputEvent)(struct android_app* app, AInputEvent* event);
+    ANativeActivity* activity;
+    AConfiguration* config;
+    void* savedState;
+    size_t savedStateSize;
+    ALooper* looper;
+    AInputQueue* inputQueue;
+    ANativeWindow* window;
+    ARect contentRect;
+    int activityState;
+    int destroyRequested;
+
+    // private:
+    pthread_mutex_t mutex;
+    pthread_cond_t cond;
+
+    int msgread;
+    int msgwrite;
+
+    pthread_t thread;
+
+    struct android_poll_source cmdPollSource;
+    struct android_poll_source inputPollSource;
+
+    int running;
+    int stateSaved;
+    int destroyed;
+    int redrawNeeded;
+    AInputQueue* pendingInputQueue;
+    ANativeWindow* pendingWindow;
+    ARect pendingContentRect;
+};
+
+enum {
+    LOOPER_ID_MAIN = 1,
+    LOOPER_ID_INPUT = 2,
+    LOOPER_ID_USER = 3,
+};
+
+enum {
+    APP_CMD_INPUT_CHANGED,
+    APP_CMD_INIT_WINDOW,
+    APP_CMD_TERM_WINDOW,
+    APP_CMD_WINDOW_RESIZED,
+    APP_CMD_WINDOW_REDRAW_NEEDED,
+    APP_CMD_CONTENT_RECT_CHANGED,
+    APP_CMD_GAINED_FOCUS,
+    APP_CMD_LOST_FOCUS,
+    APP_CMD_CONFIG_CHANGED,
+    APP_CMD_LOW_MEMORY,
+    APP_CMD_START,
+    APP_CMD_RESUME,
+    APP_CMD_SAVE_STATE,
+    APP_CMD_PAUSE,
+    APP_CMD_STOP,
+    APP_CMD_DESTROY,
+};
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* _ANDROID_NATIVE_APP_GLUE_H */

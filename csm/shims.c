@@ -1,0 +1,1543 @@
+#define _GNU_SOURCE
+
+#include <inttypes.h>
+#include <time.h>
+#include <locale.h>
+#include <semaphore.h>
+#include <pthread.h>
+#include <dlfcn.h>
+#include <netdb.h>
+#include <stdio.h>
+#include <GLES2/gl2.h>
+#include <EGL/egl.h>
+#include <dirent.h>
+#include <setjmp.h>
+#include <sys/types.h>
+#include <unistd.h>
+#include <math.h>
+#include <errno.h>
+#include <string.h>
+#include <stdlib.h>
+#include <link.h>
+#include <stdarg.h>
+#include <sys/time.h>
+#include <sys/stat.h>
+#include <sys/mman.h>
+
+#include "android.h"
+
+#define ANDROID_ABI __attribute__ ((sysv_abi))
+#define PREFIX(NAME) cm_shim_ ## NAME
+
+ANDROID_ABI int PREFIX(closedir)(DIR* param0) {
+	return closedir(param0);
+}
+// --------
+
+ANDROID_ABI DIR* PREFIX(opendir)(const char* param0) {
+	return opendir(param0);
+}
+// --------
+
+ANDROID_ABI struct dirent* PREFIX(readdir)(DIR* param0) {
+	return readdir(param0);
+}
+// --------
+
+ANDROID_ABI int PREFIX(sem_wait)(sem_t * param0) {
+	return sem_wait(param0);
+}
+// --------
+
+ANDROID_ABI int PREFIX(sem_post)(sem_t * param0) {
+	return sem_post(param0);
+}
+// --------
+
+ANDROID_ABI int PREFIX(sem_destroy)(sem_t * param0) {
+	return sem_destroy(param0);
+}
+// --------
+
+ANDROID_ABI int PREFIX(sem_init)(sem_t *sem, int pshared, unsigned int value) {
+	return sem_init(sem, pshared, value);
+}
+// --------
+
+ANDROID_ABI size_t PREFIX(strftime)(char* param0,  size_t param1,  const char* param2,  const struct tm* param3)  {
+	return strftime(param0, param1, param2, param3);
+}
+// --------
+
+ANDROID_ABI double PREFIX(difftime)(time_t param0,  time_t param1)  {
+	return difftime(param0, param1);
+}
+// --------
+
+ANDROID_ABI struct tm* PREFIX(gmtime)(const time_t* param0)  {
+	return gmtime(param0);
+}
+// --------
+
+ANDROID_ABI time_t PREFIX(mktime)(struct tm* param0)  {
+	return mktime(param0);
+}
+// --------
+
+ANDROID_ABI clock_t PREFIX(clock)(void)  {
+	return clock();
+}
+// --------
+
+ANDROID_ABI struct tm* PREFIX(localtime)(const time_t* param0)  {
+	return localtime(param0);
+}
+// --------
+
+ANDROID_ABI time_t PREFIX(time)(time_t* param0)  {
+	return time(param0);
+}
+// --------
+
+ANDROID_ABI char* PREFIX(setlocale)(int param0,  const char* param1) {
+	return setlocale(param0, param1);
+}
+// --------
+
+ANDROID_ABI int PREFIX(pthread_mutex_unlock)(pthread_mutex_t* param0)  {
+	return pthread_mutex_unlock(param0);
+}
+// --------
+
+ANDROID_ABI int PREFIX(pthread_cond_init)(pthread_cond_t* param0,  const pthread_condattr_t* param1)  {
+	return pthread_cond_init(param0, param1);
+}
+// --------
+
+ANDROID_ABI int PREFIX(pthread_key_create)(pthread_key_t* param0,  void (*param1)(void*))  {
+	return pthread_key_create(param0, param1);
+}
+// --------
+
+ANDROID_ABI int PREFIX(pthread_setspecific)(pthread_key_t param0,  const void* param1) {
+	return pthread_setspecific(param0, param1);
+}
+// --------
+
+ANDROID_ABI int PREFIX(pthread_mutexattr_init)(pthread_mutexattr_t* param0)  {
+	return pthread_mutexattr_init(param0);
+}
+// --------
+
+#if 0
+ANDROID_ABI void PREFIX(__pthread_cleanup_pop)(__pthread_cleanup_t* param0,  int param1) {
+	// TODO
+	// __pthread_cleanup_pop(param0, param1);
+}
+#endif
+
+// --------
+
+ANDROID_ABI int PREFIX(pthread_attr_init)(pthread_attr_t* param0)  {
+	return pthread_attr_init(param0);
+}
+// --------
+
+ANDROID_ABI int PREFIX(pthread_key_delete)(pthread_key_t param0) {
+	return pthread_key_delete(param0);
+}
+// --------
+
+ANDROID_ABI int PREFIX(pthread_attr_setstacksize)(pthread_attr_t* param0,  size_t stack_size)  {
+	return pthread_attr_setstacksize(param0, stack_size);
+}
+// --------
+
+ANDROID_ABI int PREFIX(pthread_attr_setdetachstate)(pthread_attr_t* param0,  int param1)  {
+	return pthread_attr_setdetachstate(param0, param1);
+}
+// --------
+
+ANDROID_ABI int PREFIX(pthread_create)(pthread_t* param0,  pthread_attr_t const* param1,  void *(*param2)(void*),  void* param3)  {
+	return pthread_create(param0, param1, param2, param3);
+}
+// --------
+
+ANDROID_ABI void* PREFIX(pthread_getspecific)(pthread_key_t param0) {
+	return pthread_getspecific(param0);
+}
+// --------
+
+#if 0
+ANDROID_ABI void PREFIX(__pthread_cleanup_push)(__pthread_cleanup_t* c,  __pthread_cleanup_func_t param1,  void* param2) {
+	// TODO
+	// __pthread_cleanup_push(c, param1, param2);
+}
+#endif
+
+// --------
+
+ANDROID_ABI int PREFIX(pthread_cond_destroy)(pthread_cond_t* param0)  {
+	return pthread_cond_destroy(param0);
+}
+// --------
+
+ANDROID_ABI int PREFIX(pthread_cond_wait)(pthread_cond_t* param0,  pthread_mutex_t* param1)  {
+	return pthread_cond_wait(param0, param1);
+}
+// --------
+
+ANDROID_ABI pthread_t PREFIX(pthread_self)(void)  {
+	return pthread_self();
+}
+// --------
+
+ANDROID_ABI int PREFIX(pthread_mutex_destroy)(pthread_mutex_t* param0)  {
+	return pthread_mutex_destroy(param0);
+}
+// --------
+
+ANDROID_ABI int PREFIX(pthread_once)(pthread_once_t* param0,  void (*param1)(void))  {
+	return pthread_once(param0, param1);
+}
+// --------
+
+ANDROID_ABI int PREFIX(pthread_mutex_init)(pthread_mutex_t* param0,  const pthread_mutexattr_t* param1)  {
+	return pthread_mutex_init(param0, param1);
+}
+// --------
+
+ANDROID_ABI int PREFIX(pthread_mutexattr_settype)(pthread_mutexattr_t* param0,  int param1)  {
+	return pthread_mutexattr_settype(param0, param1);
+}
+// --------
+
+ANDROID_ABI int PREFIX(pthread_mutex_lock)(pthread_mutex_t* param0)  {
+	return pthread_mutex_lock(param0);
+}
+// --------
+
+ANDROID_ABI int PREFIX(pthread_cond_broadcast)(pthread_cond_t* param0)  {
+	return pthread_cond_broadcast(param0);
+}
+// --------
+
+ANDROID_ABI int PREFIX(pthread_mutex_trylock)(pthread_mutex_t* param0)  {
+	return pthread_mutex_trylock(param0);
+}
+// --------
+
+ANDROID_ABI void PREFIX(__assert2)(const char * param0,  int param1,  const char * param2,  const char * param3)  {
+	// TODO what the hell is this
+	// __assert2(param0, param1, param2, param3);
+}
+// --------
+
+ANDROID_ABI int PREFIX(dl_iterate_phdr)(int (*param0)(struct dl_phdr_info*, size_t, void*), void* param1) {
+	// TODO: We don't really need it since its only use for exceptions
+	return dl_iterate_phdr(param0, param1);
+}
+// --------
+
+ANDROID_ABI double PREFIX(modf)(double param0,  double * param1)  {
+	return modf(param0, param1);
+}
+// --------
+
+ANDROID_ABI float PREFIX(logf)(float param0)  {
+	return logf(param0);
+}
+// --------
+
+ANDROID_ABI double PREFIX(acos)(double param0)  {
+	return acos(param0);
+}
+// --------
+
+ANDROID_ABI float PREFIX(asinf)(float param0)  {
+	return asinf(param0);
+}
+// --------
+
+ANDROID_ABI float PREFIX(powf)(float param0,  float param1)  {
+	return powf(param0, param1);
+}
+// --------
+
+ANDROID_ABI double PREFIX(cosh)(double param0)  {
+	return cosh(param0);
+}
+// --------
+
+ANDROID_ABI double PREFIX(pow)(double param0,  double param1)  {
+	return pow(param0, param1);
+}
+// --------
+
+ANDROID_ABI double PREFIX(exp)(double param0)  {
+	return exp(param0);
+}
+// --------
+
+ANDROID_ABI double PREFIX(atan2)(double param0,  double param1)  {
+	return atan2(param0, param1);
+}
+// --------
+
+ANDROID_ABI double PREFIX(ldexp)(double param0,  int param1)  {
+	return ldexp(param0, param1);
+}
+// --------
+
+ANDROID_ABI float PREFIX(sinf)(float param0)  {
+	return sinf(param0);
+}
+// --------
+
+ANDROID_ABI double PREFIX(sin)(double param0)  {
+	return sin(param0);
+}
+// --------
+
+ANDROID_ABI float PREFIX(cosf)(float param0)  {
+	return cosf(param0);
+}
+// --------
+
+ANDROID_ABI double PREFIX(atan)(double param0)  {
+	return atan(param0);
+}
+// --------
+
+ANDROID_ABI float PREFIX(atan2f)(float param0,  float param1)  {
+	return atan2f(param0, param1);
+}
+// --------
+
+ANDROID_ABI float PREFIX(expf)(float param0)  {
+	return expf(param0);
+}
+// --------
+
+ANDROID_ABI double PREFIX(cos)(double param0)  {
+	return cos(param0);
+}
+// --------
+
+ANDROID_ABI double PREFIX(sinh)(double param0)  {
+	return sinh(param0);
+}
+// --------
+
+ANDROID_ABI double PREFIX(fmod)(double param0,  double param1)  {
+	return fmod(param0, param1);
+}
+// --------
+
+ANDROID_ABI double PREFIX(asin)(double param0)  {
+	return asin(param0);
+}
+// --------
+
+ANDROID_ABI float PREFIX(ceilf)(float param0)  {
+	return ceilf(param0);
+}
+// --------
+
+ANDROID_ABI double PREFIX(rint)(double param0)  {
+	return rint(param0);
+}
+// --------
+
+ANDROID_ABI float PREFIX(tanf)(float param0)  {
+	return tanf(param0);
+}
+// --------
+
+ANDROID_ABI double PREFIX(sqrt)(double param0)  {
+	return sqrt(param0);
+}
+// --------
+
+ANDROID_ABI double PREFIX(log10)(double param0)  {
+	return log10(param0);
+}
+// --------
+
+ANDROID_ABI double PREFIX(tanh)(double param0)  {
+	return tanh(param0);
+}
+// --------
+
+ANDROID_ABI double PREFIX(floor)(double param0)  {
+	return floor(param0);
+}
+// --------
+
+ANDROID_ABI double PREFIX(log)(double param0)  {
+	return log(param0);
+}
+// --------
+
+ANDROID_ABI float PREFIX(log10f)(float param0)  {
+	return log10f(param0);
+}
+// --------
+
+ANDROID_ABI double PREFIX(ceil)(double param0)  {
+	return ceil(param0);
+}
+// --------
+
+ANDROID_ABI float PREFIX(acosf)(float param0)  {
+	return acosf(param0);
+}
+// --------
+
+ANDROID_ABI float PREFIX(sqrtf)(float param0)  {
+	return sqrtf(param0);
+}
+// --------
+
+ANDROID_ABI double PREFIX(tan)(double param0)  {
+	return tan(param0);
+}
+// --------
+
+ANDROID_ABI double PREFIX(frexp)(double param0,  int * param1)  {
+	return frexp(param0, param1);
+}
+// --------
+
+ANDROID_ABI float PREFIX(floorf)(float param0)  {
+	return floorf(param0);
+}
+// --------
+
+ANDROID_ABI volatile int* PREFIX(__errno)(void)  {
+	return &errno;
+}
+// --------
+
+ANDROID_ABI void PREFIX(exit)(int param0) {
+	exit(param0);
+}
+// --------
+
+ANDROID_ABI int PREFIX(atoi)(const char* param0)  {
+	return atoi(param0);
+}
+// --------
+
+ANDROID_ABI double PREFIX(strtod)(const char* param0,  char** param1)  {
+	return strtod(param0, param1);
+}
+// --------
+
+ANDROID_ABI void PREFIX(srand48)(long param0) {
+	srand48(param0);
+}
+// --------
+
+ANDROID_ABI unsigned long PREFIX(strtoul)(const char * param0,  char ** param1,  int param2) {
+	return strtoul(param0, param1, param2);
+}
+// --------
+
+ANDROID_ABI long PREFIX(strtol)(const char * param0,  char ** param1,  int param2) {
+	return strtol(param0, param1, param2);
+}
+// --------
+
+ANDROID_ABI char* PREFIX(getenv)(const char* param0) {
+	return getenv(param0);
+}
+// --------
+
+ANDROID_ABI void PREFIX(qsort)(void * param0,  size_t param1,  size_t param2,  int (*param3)(const void *,  const void *)) {
+	qsort(param0, param1, param2, param3);
+}
+// --------
+
+ANDROID_ABI long PREFIX(lrand48)(void) {
+	return lrand48();
+}
+// --------
+
+ANDROID_ABI long long PREFIX(atoll)(const char* param0)  {
+	return atoll(param0);
+}
+// --------
+
+ANDROID_ABI void PREFIX(abort)(void) {
+	abort();
+}
+// --------
+
+ANDROID_ABI size_t PREFIX(strlen)(const char * param0)  {
+	return strlen(param0);
+}
+// --------
+
+ANDROID_ABI size_t PREFIX(strnlen)(const char * param0,  size_t param1)  {
+	return strnlen(param0, param1);
+}
+// --------
+
+ANDROID_ABI void* PREFIX(memmove)(void * param0,  const void * param1,  size_t param2) {
+	return memmove(param0, param1, param2);
+}
+// --------
+
+ANDROID_ABI char* PREFIX(strrchr)(const char * param0,  int param1)  {
+	return strrchr(param0, param1);
+}
+// --------
+
+ANDROID_ABI int PREFIX(strcoll)(const char * param0,  const char * param1)  {
+	return strcoll(param0, param1);
+}
+// --------
+
+ANDROID_ABI void* PREFIX(memchr)(const void * param0,  int param1,  size_t param2)  {
+	return memchr(param0, param1, param2);
+}
+// --------
+
+ANDROID_ABI char* PREFIX(strcat)(char*  param0,  const char*  param1) {
+	return strcat(param0, param1);
+}
+// --------
+
+ANDROID_ABI char* PREFIX(strpbrk)(const char * param0,  const char * param1)  {
+	return strpbrk(param0, param1);
+}
+// --------
+
+ANDROID_ABI char* PREFIX(strstr)(const char * param0,  const char * param1)  {
+	return strstr(param0, param1);
+}
+// --------
+
+ANDROID_ABI int PREFIX(strncmp)(const char * param0,  const char * param1,  size_t param2)  {
+	return strncmp(param0, param1, param2);
+}
+// --------
+
+ANDROID_ABI size_t PREFIX(strcspn)(const char * param0,  const char * param1)  {
+	return strcspn(param0, param1);
+}
+// --------
+
+ANDROID_ABI char* PREFIX(strerror)(int param0) {
+	return strerror(param0);
+}
+// --------
+
+ANDROID_ABI int PREFIX(strcmp)(const char * param0,  const char * param1)  {
+	return strcmp(param0, param1);
+}
+// --------
+
+ANDROID_ABI char* PREFIX(strcpy)(char*  param0,  const char*  param1) {
+	return strcpy(param0, param1);
+}
+// --------
+
+ANDROID_ABI void* PREFIX(memcpy)(void*  param0,  const void*  param1,  size_t param2) {
+	return memcpy(param0, param1, param2);
+}
+// --------
+
+ANDROID_ABI int PREFIX(memcmp)(const void * param0,  const void * param1,  size_t param2)  {
+	return memcmp(param0, param1, param2);
+}
+// --------
+
+ANDROID_ABI char* PREFIX(strchr)(const char * param0,  int param1)  {
+	return strchr(param0, param1);
+}
+// --------
+
+ANDROID_ABI char* PREFIX(strncat)(char*  param0,  const char*  param1,  size_t param2) {
+	return strncat(param0, param1, param2);
+}
+// --------
+
+ANDROID_ABI char* PREFIX(strncpy)(char*  param0,  const char*  param1,  size_t param2) {
+	return strncpy(param0, param1, param2);
+}
+// --------
+
+ANDROID_ABI void* PREFIX(memset)(void * param0,  int param1,  size_t param2) {
+	return memset(param0, param1, param2);
+}
+// --------
+
+ANDROID_ABI struct hostent *PREFIX(gethostbyname)(const char * param0) {
+	return gethostbyname(param0);
+}
+// --------
+
+ANDROID_ABI int PREFIX(getnameinfo)(const struct sockaddr * param0,  socklen_t param1,  char * param2,  size_t param3,  char * param4,  size_t param5,  int param6) {
+	return getnameinfo(param0, param1, param2, param3, param4, param5, param6);
+}
+// --------
+
+ANDROID_ABI void* PREFIX(dlsym)(void* handle, const char* symbol) {
+	return dlsym(handle, symbol);
+}
+// --------
+
+ANDROID_ABI int PREFIX(dlclose)(void* handle) {
+	return dlclose(handle);
+}
+// --------
+
+ANDROID_ABI void* PREFIX(dlopen)(const char* filename, int flag) {
+	return dlopen(filename, flag);
+}
+// --------
+
+ANDROID_ABI int PREFIX(open)(const char* param0,  int param1,  ...) {
+	// TODO
+	// return open(param0, param1, param2);
+	return -1;
+}
+// --------
+
+ANDROID_ABI int PREFIX(fcntl)(int param0,  int param1,  ...) {
+	// TODO return fcntl(param0, param1, param2);
+	return -1;
+}
+// --------
+
+ANDROID_ABI int PREFIX(unlink)(const char* param0) {
+	return unlink(param0);
+}
+// --------
+
+ANDROID_ABI int PREFIX(dup)(int param0) {
+	return dup(param0);
+}
+// --------
+
+ANDROID_ABI int PREFIX(rmdir)(const char * param0) {
+	return rmdir(param0);
+}
+// --------
+
+ANDROID_ABI int PREFIX(pipe)(int * param0) {
+	return pipe(param0);
+}
+// --------
+
+ANDROID_ABI pid_t PREFIX(getpid)(void) {
+	return getpid();
+}
+// --------
+
+ANDROID_ABI ssize_t PREFIX(pwrite)(int param0,  const void * param1,  size_t param2,  off_t param3) {
+	return pwrite(param0, param1, param2, param3);
+}
+// --------
+
+ANDROID_ABI ssize_t PREFIX(read)(int param0,  void * param1,  size_t param2) {
+	return read(param0, param1, param2);
+}
+// --------
+
+ANDROID_ABI ssize_t PREFIX(pread)(int param0,  void * param1,  size_t param2,  off_t param3) {
+	return pread(param0, param1, param2, param3);
+}
+// --------
+
+ANDROID_ABI char *PREFIX(getcwd)(char * param0,  size_t param1) {
+	return getcwd(param0, param1);
+}
+// --------
+
+ANDROID_ABI ssize_t PREFIX(write)(int param0,  const void * param1,  size_t param2) {
+	return write(param0, param1, param2);
+}
+// --------
+
+ANDROID_ABI int PREFIX(usleep)(useconds_t param0) {
+	return usleep(param0);
+}
+// --------
+
+ANDROID_ABI int PREFIX(close)(int param0) {
+	return close(param0);
+}
+// --------
+
+ANDROID_ABI int PREFIX(ftruncate)(int param0,  off_t param1) {
+	return ftruncate(param0, param1);
+}
+// --------
+
+ANDROID_ABI void* PREFIX(malloc)(size_t byte_count)  {
+	return malloc(byte_count);
+}
+// --------
+
+ANDROID_ABI void* PREFIX(realloc)(void* p, size_t byte_count)  {
+	return realloc(p, byte_count);
+}
+// --------
+
+ANDROID_ABI void PREFIX(free)(void* p) {
+	free(p);
+}
+// --------
+
+ANDROID_ABI int PREFIX(sched_yield)(void) {
+	return sched_yield();
+}
+// --------
+
+ANDROID_ABI int PREFIX(setjmp)(jmp_buf param0) {
+	return setjmp(param0);
+}
+// --------
+
+ANDROID_ABI void PREFIX(longjmp)(jmp_buf param0,  int param1) {
+	longjmp(param0, param1);
+}
+// --------
+
+ANDROID_ABI int PREFIX(fseek)(FILE * param0,  long param1,  int param2) {
+	return fseek(param0, param1, param2);
+}
+// --------
+
+ANDROID_ABI int PREFIX(sprintf)(char*  param0,  const char*  param1,  ...)  {
+	//return sprintf(param0, param1, param2);
+	return 0; // TODO
+}
+// --------
+
+ANDROID_ABI int PREFIX(setvbuf)(FILE *  param0,  char *  param1,  int param2,  size_t param3) {
+	return setvbuf(param0, param1, param2, param3);
+}
+// --------
+
+ANDROID_ABI char* PREFIX(tmpnam)(char* param0)  {
+	return tmpnam(param0);
+}
+// --------
+
+ANDROID_ABI int PREFIX(fprintf)(FILE *  param0,  const char *  param1,  ...)  {
+	// return fprintf(param0, param1, param2);
+	return 0; // TODO
+}
+// --------
+
+ANDROID_ABI int PREFIX(fclose)(FILE * param0) {
+	return fclose(param0);
+}
+// --------
+
+ANDROID_ABI int PREFIX(ungetc)(int param0,  FILE * param1) {
+	return ungetc(param0, param1);
+}
+// --------
+
+ANDROID_ABI long PREFIX(ftell)(FILE * param0) {
+	return ftell(param0);
+}
+// --------
+
+ANDROID_ABI int PREFIX(putc)(int param0,  FILE * param1) {
+	return putc(param0, param1);
+}
+// --------
+
+ANDROID_ABI int PREFIX(fputs)(const char *  param0,  FILE *  param1) {
+	return fputs(param0, param1);
+}
+// --------
+
+ANDROID_ABI size_t PREFIX(fread)(void *  param0,  size_t param1,  size_t param2,  FILE *  param3) {
+	return fread(param0, param1, param2, param3);
+}
+// --------
+
+ANDROID_ABI int PREFIX(putchar)(int param0) {
+	return putchar(param0);
+}
+// --------
+
+ANDROID_ABI void PREFIX(clearerr)(FILE * param0) {
+	clearerr(param0);
+}
+// --------
+
+ANDROID_ABI FILE *PREFIX(fdopen)(int param0,  const char * param1) {
+	return fdopen(param0, param1);
+}
+// --------
+
+ANDROID_ABI FILE *PREFIX(tmpfile)(void) {
+	return tmpfile();
+}
+// --------
+
+ANDROID_ABI int PREFIX(getc)(FILE * param0) {
+	return getc(param0);
+}
+// --------
+
+ANDROID_ABI FILE *PREFIX(fopen)(const char *  param0,  const char *  param1) {
+	return fopen(param0, param1);
+}
+// --------
+
+ANDROID_ABI int PREFIX(fscanf)(FILE *  param0,  const char *  param1,  ...)  {
+	// return fscanf(param0, param1, param2); TODO
+	return 0;
+}
+// --------
+
+ANDROID_ABI size_t PREFIX(fwrite)(const void *  param0,  size_t param1,  size_t param2,  FILE *  param3) {
+	return fwrite(param0, param1, param2, param3);
+}
+// --------
+
+ANDROID_ABI int PREFIX(fflush)(FILE * param0) {
+	return fflush(param0);
+}
+// --------
+
+ANDROID_ABI FILE *PREFIX(freopen)(const char *  param0,  const char *  param1,  FILE *  param2) {
+	return freopen(param0, param1, param2);
+}
+// --------
+
+ANDROID_ABI int PREFIX(rename)(const char* param0,  const char* param1) {
+	return rename(param0, param1);
+}
+// --------
+
+ANDROID_ABI int PREFIX(fputc)(int param0,  FILE * param1) {
+	return fputc(param0, param1);
+}
+// --------
+
+ANDROID_ABI char *PREFIX(fgets)(char *  param0,  int param1,  FILE *  param2) {
+	return fgets(param0, param1, param2);
+}
+// --------
+
+ANDROID_ABI int PREFIX(printf)(const char *  param0,  ...)  {
+	// return printf(param0, param1);
+	return 0;
+}
+// --------
+
+ANDROID_ABI int PREFIX(snprintf)(char *  param0,  size_t param1,  const char *  param2,  ...)  {
+	// return snprintf(param0, param1, param2, param3);
+	return 0;
+}
+// --------
+
+ANDROID_ABI int PREFIX(sscanf)(const char *  param0,  const char *  param1,  ...)  {
+	// return sscanf(param0, param1, param2);
+	return 0;
+}
+// --------
+
+ANDROID_ABI int PREFIX(remove)(const char * param0) {
+	return remove(param0);
+}
+// --------
+
+ANDROID_ABI void PREFIX(glTexParameterf)(GLenum target, GLenum pname, GLfloat param) {
+	glTexParameterf(target, pname, param);
+}
+// --------
+
+ANDROID_ABI void PREFIX(glColorMask)(GLboolean red, GLboolean green, GLboolean blue, GLboolean alpha) {
+	glColorMask(red, green, blue, alpha);
+}
+// --------
+
+ANDROID_ABI void PREFIX(glClear)(GLbitfield mask) {
+	glClear(mask);
+}
+// --------
+
+ANDROID_ABI void PREFIX(glCullFace)(GLenum mode) {
+	glCullFace(mode);
+}
+// --------
+
+ANDROID_ABI void PREFIX(glBindFramebuffer)(GLenum target, GLuint framebuffer) {
+	glBindFramebuffer(target, framebuffer);
+}
+// --------
+
+ANDROID_ABI GLint PREFIX(glGetAttribLocation)(GLuint program, const GLchar *name) {
+	return glGetAttribLocation(program, name);
+}
+// --------
+
+ANDROID_ABI void PREFIX(glTexImage2D)(GLenum target, GLint level, GLint internalformat, GLsizei width, GLsizei height, GLint border, GLenum format, GLenum type, const void *pixels) {
+	glTexImage2D(target, level, internalformat, width, height, border, format, type, pixels);
+}
+// --------
+
+ANDROID_ABI void PREFIX(glDeleteBuffers)(GLsizei n, const GLuint *buffers) {
+	glDeleteBuffers(n, buffers);
+}
+// --------
+
+ANDROID_ABI void PREFIX(glGetIntegerv)(GLenum pname, GLint *data) {
+	glGetIntegerv(pname, data);
+}
+// --------
+
+ANDROID_ABI void PREFIX(glBindTexture)(GLenum target, GLuint texture) {
+	glBindTexture(target, texture);
+}
+// --------
+
+ANDROID_ABI void PREFIX(glDeleteShader)(GLuint shader) {
+	glDeleteShader(shader);
+}
+// --------
+
+ANDROID_ABI void PREFIX(glClearColor)(GLfloat red, GLfloat green, GLfloat blue, GLfloat alpha) {
+	glClearColor(red, green, blue, alpha);
+}
+// --------
+
+ANDROID_ABI void PREFIX(glEnableVertexAttribArray)(GLuint index) {
+	glEnableVertexAttribArray(index);
+}
+// --------
+
+ANDROID_ABI GLboolean PREFIX(glIsEnabled)(GLenum cap) {
+	return glIsEnabled(cap);
+}
+// --------
+
+ANDROID_ABI void PREFIX(glDrawArrays)(GLenum mode, GLint first, GLsizei count) {
+	glDrawArrays(mode, first, count);
+}
+// --------
+
+ANDROID_ABI void PREFIX(glGenFramebuffers)(GLsizei n, GLuint *framebuffers) {
+	glGenFramebuffers(n, framebuffers);
+}
+// --------
+
+ANDROID_ABI void PREFIX(glDeleteTextures)(GLsizei n, const GLuint *textures) {
+	glDeleteTextures(n, textures);
+}
+// --------
+
+ANDROID_ABI void PREFIX(glUseProgram)(GLuint program) {
+	glUseProgram(program);
+}
+// --------
+
+ANDROID_ABI void PREFIX(glGenRenderbuffers)(GLsizei n, GLuint *renderbuffers) {
+	glGenRenderbuffers(n, renderbuffers);
+}
+// --------
+
+ANDROID_ABI void PREFIX(glFramebufferRenderbuffer)(GLenum target, GLenum attachment, GLenum renderbuffertarget, GLuint renderbuffer) {
+	glFramebufferRenderbuffer(target, attachment, renderbuffertarget, renderbuffer);
+}
+// --------
+
+ANDROID_ABI void PREFIX(glRenderbufferStorage)(GLenum target, GLenum internalformat, GLsizei width, GLsizei height) {
+	glRenderbufferStorage(target, internalformat, width, height);
+}
+// --------
+
+ANDROID_ABI GLuint PREFIX(glCreateShader)(GLenum type) {
+	return glCreateShader(type);
+}
+// --------
+
+ANDROID_ABI void PREFIX(glBindBuffer)(GLenum target, GLuint buffer) {
+	glBindBuffer(target, buffer);
+}
+// --------
+
+ANDROID_ABI void PREFIX(glDeleteProgram)(GLuint program) {
+	glDeleteProgram(program);
+}
+// --------
+
+ANDROID_ABI void PREFIX(glShaderSource)(GLuint shader, GLsizei count, const GLchar *const*string, const GLint *length) {
+	glShaderSource(shader, count, string, length);
+}
+// --------
+
+ANDROID_ABI void PREFIX(glGetShaderInfoLog)(GLuint shader, GLsizei bufSize, GLsizei *length, GLchar *infoLog) {
+	glGetShaderInfoLog(shader, bufSize, length, infoLog);
+}
+// --------
+
+ANDROID_ABI void PREFIX(glGenBuffers)(GLsizei n, GLuint *buffers) {
+	glGenBuffers(n, buffers);
+}
+// --------
+
+ANDROID_ABI void PREFIX(glBindRenderbuffer)(GLenum target, GLuint renderbuffer) {
+	glBindRenderbuffer(target, renderbuffer);
+}
+// --------
+
+ANDROID_ABI void PREFIX(glPixelStorei)(GLenum pname, GLint param) {
+	glPixelStorei(pname, param);
+}
+// --------
+
+ANDROID_ABI void PREFIX(glDisable)(GLenum cap) {
+	glDisable(cap);
+}
+// --------
+
+ANDROID_ABI GLint PREFIX(glGetUniformLocation)(GLuint program, const GLchar *name) {
+	return glGetUniformLocation(program, name);
+}
+// --------
+
+ANDROID_ABI void PREFIX(glFramebufferTexture2D)(GLenum target, GLenum attachment, GLenum textarget, GLuint texture, GLint level) {
+	glFramebufferTexture2D(target, attachment, textarget, texture, level);
+}
+// --------
+
+ANDROID_ABI void PREFIX(glUniform2fv)(GLint location, GLsizei count, const GLfloat *value) {
+	glUniform2fv(location, count, value);
+}
+// --------
+
+ANDROID_ABI void PREFIX(glActiveTexture)(GLenum texture) {
+	glActiveTexture(texture);
+}
+// --------
+
+ANDROID_ABI void PREFIX(glLinkProgram)(GLuint program) {
+	glLinkProgram(program);
+}
+// --------
+
+ANDROID_ABI void PREFIX(glUniformMatrix4fv)(GLint location, GLsizei count, GLboolean transpose, const GLfloat *value) {
+	glUniformMatrix4fv(location, count, transpose, value);
+}
+// --------
+
+ANDROID_ABI void PREFIX(glCompileShader)(GLuint shader) {
+	glCompileShader(shader);
+}
+// --------
+
+ANDROID_ABI void PREFIX(glGetShaderiv)(GLuint shader, GLenum pname, GLint *params) {
+	glGetShaderiv(shader, pname, params);
+}
+// --------
+
+ANDROID_ABI void PREFIX(glStencilFunc)(GLenum func, GLint ref, GLuint mask) {
+	glStencilFunc(func, ref, mask);
+}
+// --------
+
+ANDROID_ABI void PREFIX(glUniform1f)(GLint location, GLfloat v0) {
+	glUniform1f(location, v0);
+}
+// --------
+
+ANDROID_ABI void PREFIX(glBlendFunc)(GLenum sfactor, GLenum dfactor) {
+	glBlendFunc(sfactor, dfactor);
+}
+// --------
+
+ANDROID_ABI void PREFIX(glDetachShader)(GLuint program, GLuint shader) {
+	glDetachShader(program, shader);
+}
+// --------
+
+ANDROID_ABI GLenum PREFIX(glCheckFramebufferStatus)(GLenum target) {
+	return glCheckFramebufferStatus(target);
+}
+// --------
+
+ANDROID_ABI void PREFIX(glUniform4f)(GLint location, GLfloat v0, GLfloat v1, GLfloat v2, GLfloat v3) {
+	glUniform4f(location, v0, v1, v2, v3);
+}
+// --------
+
+ANDROID_ABI void PREFIX(glCompressedTexImage2D)(GLenum target, GLint level, GLenum internalformat, GLsizei width, GLsizei height, GLint border, GLsizei imageSize, const void *data) {
+	glCompressedTexImage2D(target, level, internalformat, width, height, border, imageSize, data);
+}
+// --------
+
+ANDROID_ABI const GLubyte * PREFIX(glGetString)(GLenum name) {
+	return glGetString(name);
+}
+// --------
+
+ANDROID_ABI void PREFIX(glAttachShader)(GLuint program, GLuint shader) {
+	glAttachShader(program, shader);
+}
+// --------
+
+ANDROID_ABI void PREFIX(glUniform4fv)(GLint location, GLsizei count, const GLfloat *value) {
+	glUniform4fv(location, count, value);
+}
+// --------
+
+ANDROID_ABI void PREFIX(glUniform3fv)(GLint location, GLsizei count, const GLfloat *value) {
+	glUniform3fv(location, count, value);
+}
+// --------
+
+ANDROID_ABI void PREFIX(glVertexAttribPointer)(GLuint index, GLint size, GLenum type, GLboolean normalized, GLsizei stride, const void *pointer) {
+	glVertexAttribPointer(index, size, type, normalized, stride, pointer);
+}
+// --------
+
+ANDROID_ABI void PREFIX(glViewport)(GLint x, GLint y, GLsizei width, GLsizei height) {
+	glViewport(x, y, width, height);
+}
+// --------
+
+ANDROID_ABI void PREFIX(glBufferData)(GLenum target, GLsizeiptr size, const void *data, GLenum usage) {
+	glBufferData(target, size, data, usage);
+}
+// --------
+
+ANDROID_ABI void PREFIX(glBufferSubData)(GLenum target, GLintptr offset, GLsizeiptr size, const void *data) {
+	glBufferSubData(target, offset, size, data);
+}
+// --------
+
+ANDROID_ABI void PREFIX(glUniform1i)(GLint location, GLint v0) {
+	glUniform1i(location, v0);
+}
+// --------
+
+ANDROID_ABI void PREFIX(glDisableVertexAttribArray)(GLuint index) {
+	glDisableVertexAttribArray(index);
+}
+// --------
+
+ANDROID_ABI void PREFIX(glLineWidth)(GLfloat width) {
+	glLineWidth(width);
+}
+// --------
+
+ANDROID_ABI void PREFIX(glDrawElements)(GLenum mode, GLsizei count, GLenum type, const void *indices) {
+	glDrawElements(mode, count, type, indices);
+}
+// --------
+
+ANDROID_ABI void PREFIX(glTexParameteri)(GLenum target, GLenum pname, GLint param) {
+	glTexParameteri(target, pname, param);
+}
+// --------
+
+ANDROID_ABI GLenum PREFIX(glGetError)(void) {
+	return glGetError();
+}
+// --------
+
+ANDROID_ABI void PREFIX(glGenTextures)(GLsizei n, GLuint *textures) {
+	glGenTextures(n, textures);
+}
+// --------
+
+ANDROID_ABI GLuint PREFIX(glCreateProgram)(void) {
+	return glCreateProgram();
+}
+// --------
+
+ANDROID_ABI void PREFIX(glDepthMask)(GLboolean flag) {
+	glDepthMask(flag);
+}
+// --------
+
+ANDROID_ABI void PREFIX(glScissor)(GLint x, GLint y, GLsizei width, GLsizei height) {
+	glScissor(x, y, width, height);
+}
+// --------
+
+ANDROID_ABI void PREFIX(glTexSubImage2D)(GLenum target, GLint level, GLint xoffset, GLint yoffset, GLsizei width, GLsizei height, GLenum format, GLenum type, const void *pixels) {
+	glTexSubImage2D(target, level, xoffset, yoffset, width, height, format, type, pixels);
+}
+// --------
+
+ANDROID_ABI void PREFIX(glStencilOp)(GLenum fail, GLenum zfail, GLenum zpass) {
+	glStencilOp(fail, zfail, zpass);
+}
+// --------
+
+ANDROID_ABI void PREFIX(glEnable)(GLenum cap) {
+	glEnable(cap);
+}
+// --------
+
+ANDROID_ABI void PREFIX(glPolygonOffset)(GLfloat factor, GLfloat units) {
+	glPolygonOffset(factor, units);
+}
+// --------
+
+ANDROID_ABI void PREFIX(AConfiguration_fromAssetManager)(AConfiguration* out, AAssetManager* am) {
+	// AConfiguration_fromAssetManager(out, am);
+}
+// --------
+
+ANDROID_ABI void PREFIX(AConfiguration_delete)(AConfiguration* config) {
+	// AConfiguration_delete(config);
+}
+// --------
+
+ANDROID_ABI void PREFIX(AConfiguration_getCountry)(AConfiguration* config, char* outCountry) {
+	// AConfiguration_getCountry(config, outCountry);
+}
+// --------
+
+ANDROID_ABI void PREFIX(AConfiguration_getLanguage)(AConfiguration* config, char* outLanguage) {
+	// AConfiguration_getLanguage(config, outLanguage);
+}
+// --------
+
+ANDROID_ABI AConfiguration* PREFIX(AConfiguration_new)() {
+	// return AConfiguration_new();
+	return NULL;
+}
+// --------
+
+ANDROID_ABI void PREFIX(AInputQueue_detachLooper)(AInputQueue* queue) {
+	// AInputQueue_detachLooper(queue);
+}
+// --------
+
+ANDROID_ABI int32_t PREFIX(AInputQueue_preDispatchEvent)(AInputQueue* queue, AInputEvent* event) {
+	// return AInputQueue_preDispatchEvent(queue, event);
+	return 0;
+}
+// --------
+
+ANDROID_ABI void PREFIX(AInputQueue_finishEvent)(AInputQueue* queue, AInputEvent* event, int handled) {
+	// AInputQueue_finishEvent(queue, event, handled);
+}
+// --------
+
+ANDROID_ABI float PREFIX(AMotionEvent_getX)(const AInputEvent* motion_event, size_t pointer_index)  {
+	// return AMotionEvent_getX(motion_event, pointer_index);
+	return 0;
+}
+// --------
+
+ANDROID_ABI int32_t PREFIX(AMotionEvent_getAction)(const AInputEvent* motion_event) {
+	// return AMotionEvent_getAction(motion_event);
+	return 0;
+}
+// --------
+
+typedef void *ALooper_callbackFunc;
+ANDROID_ABI void PREFIX(AInputQueue_attachLooper)(AInputQueue* queue, ALooper* looper, int ident, ALooper_callbackFunc callback, void* data) {
+	// AInputQueue_attachLooper(queue, looper, ident, callback, data);
+}
+// --------
+
+ANDROID_ABI int32_t PREFIX(AInputQueue_getEvent)(AInputQueue* queue, AInputEvent** outEvent) {
+	// return AInputQueue_getEvent(queue, outEvent);
+	return 0;
+}
+// --------
+
+ANDROID_ABI int32_t PREFIX(AInputEvent_getType)(const AInputEvent* event) {
+	// return AInputEvent_getType(event);
+	return 0;
+}
+// --------
+
+ANDROID_ABI int32_t PREFIX(AMotionEvent_getPointerId)(const AInputEvent* motion_event, size_t pointer_index) {
+	// return AMotionEvent_getPointerId(motion_event, pointer_index);
+	return 0;
+}
+// --------
+
+ANDROID_ABI float PREFIX(AMotionEvent_getY)(const AInputEvent* motion_event, size_t pointer_index)  {
+	// return AMotionEvent_getY(motion_event, pointer_index);
+	return 0;
+}
+// --------
+
+ANDROID_ABI int32_t PREFIX(AKeyEvent_getAction)(const AInputEvent* key_event) {
+	// return AKeyEvent_getAction(key_event);
+	return 0;
+}
+// --------
+
+ANDROID_ABI int32_t PREFIX(AInputEvent_getSource)(const AInputEvent* event) {
+	// return AInputEvent_getSource(event);
+	return 0;
+}
+// --------
+
+ANDROID_ABI int32_t PREFIX(AKeyEvent_getKeyCode)(const AInputEvent* key_event) {
+	// return AKeyEvent_getKeyCode(key_event);
+	return 0;
+}
+// --------
+
+ANDROID_ABI size_t PREFIX(AMotionEvent_getPointerCount)(const AInputEvent* motion_event) {
+	// return AMotionEvent_getPointerCount(motion_event);
+	return 0;
+}
+// --------
+
+ANDROID_ABI int32_t PREFIX(ANativeWindow_setBuffersGeometry)(ANativeWindow* window, int32_t width, int32_t height, int32_t format) {
+	// return ANativeWindow_setBuffersGeometry(window, width, height, format);
+	return 0;
+}
+// --------
+
+ANDROID_ABI AAsset* PREFIX(AAssetManager_open)(AAssetManager* mgr, const char* filename, int mode) {
+	// return AAssetManager_open(mgr, filename, mode);
+	return NULL;
+}
+// --------
+
+ANDROID_ABI void PREFIX(AAsset_close)(AAsset* asset) {
+	// AAsset_close(asset);
+}
+// --------
+
+ANDROID_ABI int PREFIX(AAsset_openFileDescriptor)(AAsset* asset, off_t* outStart, off_t* outLength) {
+	// return AAsset_openFileDescriptor(asset, outStart, outLength);
+	return -1;
+}
+// --------
+
+ANDROID_ABI ALooper* PREFIX(ALooper_prepare)(int opts) {
+	// return ALooper_prepare(opts);
+	return NULL;
+}
+// --------
+
+ANDROID_ABI int PREFIX(ALooper_pollAll)(int timeoutMillis, int* outFd, int* outEvents, void** outData) {
+	// return ALooper_pollAll(timeoutMillis, outFd, outEvents, outData);
+	return -1;
+}
+// --------
+
+ANDROID_ABI int PREFIX(ALooper_addFd)(ALooper* looper, int fd, int ident, int events, ALooper_callbackFunc callback, void* data) {
+	// return ALooper_addFd(looper, fd, ident, events, callback, data);
+	return 0;
+}
+// --------
+
+ANDROID_ABI int PREFIX(__android_log_print)(int prio,  const char *tag,  const char *fmt, ...)  {
+	// return __android_log_print(param0, param1, param2, param3);
+	va_list args;
+	va_start(args, fmt);
+	int a = vfprintf(stderr, fmt, args);
+	va_end(args);
+	return a;
+}
+// --------
+
+#if 0
+ANDROID_ABI SL_API SLresult SLAPIENTRY PREFIX(slCreateEngine)( SLObjectItf *pEngine, SLuint32 numOptions, const SLEngineOption *pEngineOptions, SLuint32 numInterfaces, const SLInterfaceID *pInterfaceIds, const SLboolean * pInterfaceRequired) {
+	return slCreateEngine(pEngine, numOptions, pEngineOptions, numInterfaces, pInterfaceIds, pInterfaceRequired);
+}
+#endif
+// --------
+
+ANDROID_ABI int PREFIX(select)(int param0,  fd_set* param1,  fd_set* param2,  fd_set* param3,  struct timeval* param4) {
+	return select(param0, param1, param2, param3, param4);
+}
+// --------
+
+ANDROID_ABI int PREFIX(gettimeofday)(struct timeval * param0,  struct timezone * param1) {
+	return gettimeofday(param0, param1);
+}
+// --------
+
+ANDROID_ABI int PREFIX(stat)(const char* param0,  struct stat* param1) {
+	return stat(param0, param1);
+}
+// --------
+
+ANDROID_ABI int PREFIX(fstat)(int param0,  struct stat* param1) {
+	return fstat(param0, param1);
+}
+// --------
+
+ANDROID_ABI int PREFIX(mkdir)(const char* param0,  mode_t param1) {
+	return mkdir(param0, param1);
+}
+// --------
+
+ANDROID_ABI int PREFIX(lstat)(const char* param0,  struct stat* param1) {
+	return lstat(param0, param1);
+}
+// --------
+
+ANDROID_ABI int PREFIX(socket)(int param0,  int param1,  int param2) {
+	return socket(param0, param1, param2);
+}
+// --------
+
+ANDROID_ABI int PREFIX(bind)(int param0,  const struct sockaddr* param1,  int param2) {
+	return bind(param0, param1, param2);
+}
+// --------
+
+ANDROID_ABI int PREFIX(connect)(int param0,  const struct sockaddr* param1,  socklen_t param2) {
+	return connect(param0, param1, param2);
+}
+// --------
+
+ANDROID_ABI int PREFIX(setsockopt)(int param0,  int param1,  int param2,  const void* param3,  socklen_t param4) {
+	return setsockopt(param0, param1, param2, param3, param4);
+}
+// --------
+
+ANDROID_ABI ssize_t PREFIX(recvfrom)(int param0,  void* param1,  size_t param2,  int param3,  const struct sockaddr* param4,  socklen_t* param5) {
+	// return recvfrom(param0, param1, param2, param3, param4, param5); TODO
+	return -1;
+}
+// --------
+
+ANDROID_ABI ssize_t PREFIX(sendto)(int param0,  const void* param1,  size_t param2,  int param3,  const struct sockaddr* param4,  socklen_t param5) {
+	return sendto(param0, param1, param2, param3, param4, param5);
+}
+// --------
+
+ANDROID_ABI int PREFIX(getsockname)(int param0,  struct sockaddr* param1,  socklen_t* param2) {
+	return getsockname(param0, param1, param2);
+}
+// --------
+
+ANDROID_ABI int PREFIX(shutdown)(int param0,  int param1) {
+	return shutdown(param0, param1);
+}
+// --------
+
+ANDROID_ABI int PREFIX(accept)(int param0,  struct sockaddr* param1,  socklen_t* param2) {
+	return accept(param0, param1, param2);
+}
+// --------
+
+ANDROID_ABI int PREFIX(listen)(int param0,  int param1) {
+	return listen(param0, param1);
+}
+// --------
+
+ANDROID_ABI ssize_t PREFIX(send)(int param0,  const void* param1,  size_t param2,  int param3) {
+	return send(param0, param1, param2, param3);
+}
+// --------
+
+ANDROID_ABI int PREFIX(munmap)(void* param0,  size_t param1) {
+	return munmap(param0, param1);
+}
+// --------
+
+ANDROID_ABI void* PREFIX(mmap)(void* param0,  size_t param1,  int param2,  int param3,  int param4,  off_t param5) {
+	return mmap(param0, param1, param2, param3, param4, param5);
+}
+// --------
+
+ANDROID_ABI EGLBoolean PREFIX(eglMakeCurrent)(EGLDisplay dpy, EGLSurface draw, EGLSurface read, EGLContext ctx) {
+	// return eglMakeCurrent(dpy, draw, read, ctx);
+	return 0;
+}
+// --------
+
+ANDROID_ABI EGLDisplay PREFIX(eglGetDisplay)(EGLNativeDisplayType display_id) {
+	// return eglGetDisplay(display_id);
+	return NULL;
+}
+// --------
+
+ANDROID_ABI EGLBoolean PREFIX(eglInitialize)(EGLDisplay dpy, EGLint *major, EGLint *minor) {
+	// return eglInitialize(dpy, major, minor);
+	return 0;
+}
+// --------
+
+ANDROID_ABI EGLContext PREFIX(eglCreateContext)(EGLDisplay dpy, EGLConfig config, EGLContext share_context, const EGLint *attrib_list) {
+	// return eglCreateContext(dpy, config, share_context, attrib_list);
+	return NULL;
+}
+// --------
+
+ANDROID_ABI EGLBoolean PREFIX(eglGetConfigAttrib)(EGLDisplay dpy, EGLConfig config, EGLint attribute, EGLint *value) {
+	// return eglGetConfigAttrib(dpy, config, attribute, value);
+	return 0;
+}
+// --------
+
+ANDROID_ABI EGLBoolean PREFIX(eglQuerySurface)(EGLDisplay dpy, EGLSurface surface, EGLint attribute, EGLint *value) {
+	// return eglQuerySurface(dpy, surface, attribute, value);
+	return 0;
+}
+// --------
+
+ANDROID_ABI EGLBoolean PREFIX(eglDestroySurface)(EGLDisplay dpy, EGLSurface surface) {
+	// return eglDestroySurface(dpy, surface);
+	return 0;
+}
+// --------
+
+ANDROID_ABI EGLContext PREFIX(eglGetCurrentContext)(void) {
+	// return eglGetCurrentContext();
+	return 0;
+}
+// --------
+
+ANDROID_ABI EGLBoolean PREFIX(eglSwapInterval)(EGLDisplay dpy, EGLint interval) {
+	// return eglSwapInterval(dpy, interval);
+	return 0;
+}
+// --------
+
+ANDROID_ABI const char * PREFIX(eglQueryString)(EGLDisplay dpy, EGLint name) {
+	// return eglQueryString(dpy, name);
+	return 0;
+}
+// --------
+
+ANDROID_ABI EGLBoolean PREFIX(eglGetConfigs)(EGLDisplay dpy, EGLConfig *configs, EGLint config_size, EGLint *num_config) {
+	// return eglGetConfigs(dpy, configs, config_size, num_config);
+	return 0;
+}
+// --------
+
+ANDROID_ABI EGLSurface PREFIX(eglCreateWindowSurface)(EGLDisplay dpy, EGLConfig config, EGLNativeWindowType win, const EGLint *attrib_list) {
+	// return eglCreateWindowSurface(dpy, config, win, attrib_list);
+	return 0;
+}
+// --------
+
+ANDROID_ABI EGLBoolean PREFIX(eglChooseConfig)(EGLDisplay dpy, const EGLint *attrib_list, EGLConfig *configs, EGLint config_size, EGLint *num_config) {
+	// return eglChooseConfig(dpy, attrib_list, configs, config_size, num_config);
+	return 0;
+}
+// --------
+
+ANDROID_ABI void *PREFIX(eglGetProcAddress)(const char *procname) {
+	// return eglGetProcAddress(procname);
+	return 0;
+}
+// --------
+
+ANDROID_ABI EGLBoolean PREFIX(eglSwapBuffers)(EGLDisplay dpy, EGLSurface surface) {
+	// return eglSwapBuffers(dpy, surface);
+	return 0;
+}
+// --------
+
+// Still needed: {'__sF', '_ctype_', 'SL_IID_PLAY', 'SL_IID_ENGINE', '_toupper_tab_', '__cxa_atexit', '_tolower_tab_', '__stack_chk_guard', '__cxa_finalize', '__stack_chk_fail', 'SL_IID_BUFFERQUEUE'} (11 of 301)
