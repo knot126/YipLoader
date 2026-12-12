@@ -40,7 +40,7 @@ void cm_library_close(struct Leaf *self, void *handle) {
 }
 
 void cm_init(struct android_app *self) {
-	fprintf(stderr, "[CM] struct android_app=<%p>");
+	fprintf(stderr, "[CM] struct android_app=<%p>\n", self);
 	memset(self, 0, sizeof *self);
 }
 

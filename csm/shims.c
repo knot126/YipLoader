@@ -503,7 +503,7 @@ ANDROID_ABI void* PREFIX(memmove)(void * param0,  const void * param1,  size_t p
 }
 // --------
 
-ANDROID_ABI char* PREFIX(strrchr)(const char * param0,  int param1)  {
+ANDROID_ABI const char* PREFIX(strrchr)(const char * param0,  int param1)  {
 	return strrchr(param0, param1);
 }
 // --------
@@ -513,7 +513,7 @@ ANDROID_ABI int PREFIX(strcoll)(const char * param0,  const char * param1)  {
 }
 // --------
 
-ANDROID_ABI void* PREFIX(memchr)(const void * param0,  int param1,  size_t param2)  {
+ANDROID_ABI const void* PREFIX(memchr)(const void * param0,  int param1,  size_t param2)  {
 	return memchr(param0, param1, param2);
 }
 // --------
@@ -523,12 +523,12 @@ ANDROID_ABI char* PREFIX(strcat)(char*  param0,  const char*  param1) {
 }
 // --------
 
-ANDROID_ABI char* PREFIX(strpbrk)(const char * param0,  const char * param1)  {
+ANDROID_ABI const char* PREFIX(strpbrk)(const char * param0,  const char * param1)  {
 	return strpbrk(param0, param1);
 }
 // --------
 
-ANDROID_ABI char* PREFIX(strstr)(const char * param0,  const char * param1)  {
+ANDROID_ABI const char* PREFIX(strstr)(const char * param0,  const char * param1)  {
 	return strstr(param0, param1);
 }
 // --------
@@ -568,7 +568,7 @@ ANDROID_ABI int PREFIX(memcmp)(const void * param0,  const void * param1,  size_
 }
 // --------
 
-ANDROID_ABI char* PREFIX(strchr)(const char * param0,  int param1)  {
+ANDROID_ABI const char* PREFIX(strchr)(const char * param0,  int param1)  {
 	return strchr(param0, param1);
 }
 // --------
