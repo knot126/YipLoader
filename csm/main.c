@@ -2,6 +2,8 @@
 #include <dlfcn.h>
 #include <yiploader.h>
 
+#include "android.h"
+
 #include "QiString.h"
 
 void *cm_library_open(struct Leaf *self, const char *name) {
@@ -21,7 +23,16 @@ void *cm_library_lookup(struct Leaf *self, void *handle, const char *symbol) {
 	
 	void *sym = dlsym(RTLD_DEFAULT, cm_name);
 	
-	return sym;
+	if (sym) {
+		return sym;
+	}
+	
+	if (!strcmp(symbol, "__stack_chk_guard")) {
+		static int __stack_chk_guard_dummy = 0;
+		return &__stack_chk_guard_dummy;
+	}
+	
+	return NULL;
 }
 
 void cm_library_close(struct Leaf *self, void *handle) {
@@ -29,7 +40,8 @@ void cm_library_close(struct Leaf *self, void *handle) {
 }
 
 void cm_init(struct android_app *self) {
-	
+	fprintf(stderr, "[CM] struct android_app=<%p>");
+	memset(self, 0, sizeof *self);
 }
 
 const char *cm_detours[] = {

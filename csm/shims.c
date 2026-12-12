@@ -1420,6 +1420,7 @@ ANDROID_ABI int PREFIX(setsockopt)(int param0,  int param1,  int param2,  const 
 
 ANDROID_ABI ssize_t PREFIX(recvfrom)(int param0,  void* param1,  size_t param2,  int param3,  const struct sockaddr* param4,  socklen_t* param5) {
 	// return recvfrom(param0, param1, param2, param3, param4, param5); TODO
+	fprintf(stderr, "[CM] recvfrom\n");
 	return -1;
 }
 // --------
@@ -1466,90 +1467,105 @@ ANDROID_ABI void* PREFIX(mmap)(void* param0,  size_t param1,  int param2,  int p
 
 ANDROID_ABI EGLBoolean PREFIX(eglMakeCurrent)(EGLDisplay dpy, EGLSurface draw, EGLSurface read, EGLContext ctx) {
 	// return eglMakeCurrent(dpy, draw, read, ctx);
+	fprintf(stderr, "[CM] eglMakeCurrent\n");
 	return 0;
 }
 // --------
 
 ANDROID_ABI EGLDisplay PREFIX(eglGetDisplay)(EGLNativeDisplayType display_id) {
 	// return eglGetDisplay(display_id);
+	fprintf(stderr, "[CM] eglGetDisplay\n");
 	return NULL;
 }
 // --------
 
 ANDROID_ABI EGLBoolean PREFIX(eglInitialize)(EGLDisplay dpy, EGLint *major, EGLint *minor) {
 	// return eglInitialize(dpy, major, minor);
+	fprintf(stderr, "[CM] eglInitialize\n");
 	return 0;
 }
 // --------
 
 ANDROID_ABI EGLContext PREFIX(eglCreateContext)(EGLDisplay dpy, EGLConfig config, EGLContext share_context, const EGLint *attrib_list) {
 	// return eglCreateContext(dpy, config, share_context, attrib_list);
+	fprintf(stderr, "[CM] eglCreateContext\n");
 	return NULL;
 }
 // --------
 
 ANDROID_ABI EGLBoolean PREFIX(eglGetConfigAttrib)(EGLDisplay dpy, EGLConfig config, EGLint attribute, EGLint *value) {
 	// return eglGetConfigAttrib(dpy, config, attribute, value);
+	fprintf(stderr, "[CM] eglGetConfigAttrib\n");
 	return 0;
 }
 // --------
 
 ANDROID_ABI EGLBoolean PREFIX(eglQuerySurface)(EGLDisplay dpy, EGLSurface surface, EGLint attribute, EGLint *value) {
 	// return eglQuerySurface(dpy, surface, attribute, value);
+	fprintf(stderr, "[CM] eglQuerySurface\n");
 	return 0;
 }
 // --------
 
 ANDROID_ABI EGLBoolean PREFIX(eglDestroySurface)(EGLDisplay dpy, EGLSurface surface) {
 	// return eglDestroySurface(dpy, surface);
+	fprintf(stderr, "[CM] eglDestroySurface\n");
 	return 0;
 }
 // --------
 
 ANDROID_ABI EGLContext PREFIX(eglGetCurrentContext)(void) {
 	// return eglGetCurrentContext();
+	fprintf(stderr, "[CM] eglGetCurrentContext\n");
 	return 0;
 }
 // --------
 
 ANDROID_ABI EGLBoolean PREFIX(eglSwapInterval)(EGLDisplay dpy, EGLint interval) {
 	// return eglSwapInterval(dpy, interval);
+	fprintf(stderr, "[CM] eglSwapInterval\n");
 	return 0;
 }
 // --------
 
 ANDROID_ABI const char * PREFIX(eglQueryString)(EGLDisplay dpy, EGLint name) {
 	// return eglQueryString(dpy, name);
+	fprintf(stderr, "[CM] eglQueryString\n");
 	return 0;
 }
 // --------
 
 ANDROID_ABI EGLBoolean PREFIX(eglGetConfigs)(EGLDisplay dpy, EGLConfig *configs, EGLint config_size, EGLint *num_config) {
 	// return eglGetConfigs(dpy, configs, config_size, num_config);
+	fprintf(stderr, "[CM] eglGetConfigs\n");
 	return 0;
 }
 // --------
 
 ANDROID_ABI EGLSurface PREFIX(eglCreateWindowSurface)(EGLDisplay dpy, EGLConfig config, EGLNativeWindowType win, const EGLint *attrib_list) {
 	// return eglCreateWindowSurface(dpy, config, win, attrib_list);
+	fprintf(stderr, "[CM] eglCreateWindowSurface\n");
 	return 0;
 }
 // --------
 
 ANDROID_ABI EGLBoolean PREFIX(eglChooseConfig)(EGLDisplay dpy, const EGLint *attrib_list, EGLConfig *configs, EGLint config_size, EGLint *num_config) {
 	// return eglChooseConfig(dpy, attrib_list, configs, config_size, num_config);
+	fprintf(stderr, "[CM] eglChooseConfig\n");
 	return 0;
 }
 // --------
 
 ANDROID_ABI void *PREFIX(eglGetProcAddress)(const char *procname) {
 	// return eglGetProcAddress(procname);
+	fprintf(stderr, "[CM] eglGetProcAddress\n");
 	return 0;
 }
 // --------
 
 ANDROID_ABI EGLBoolean PREFIX(eglSwapBuffers)(EGLDisplay dpy, EGLSurface surface) {
 	// return eglSwapBuffers(dpy, surface);
+	fprintf(stderr, "[CM] eglSwapBuffers\n");
 	return 0;
 }
 // --------
