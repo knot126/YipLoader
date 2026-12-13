@@ -192,6 +192,10 @@ enum {
 
 typedef void (*android_pthread_cleanup_func_t)(void*);
 
+#define  APTHREAD_MUTEX_INIT_VALUE            0
+#define  APTHREAD_RECURSIVE_MUTEX_INIT_VALUE  0x4000
+#define  APTHREAD_ERRORCHECK_MUTEX_INIT_VALUE 0x8000
+
 #ifdef __cplusplus
 }
 #endif

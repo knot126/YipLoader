@@ -33,7 +33,7 @@
 #define ANDROID_ABI __attribute__ ((sysv_abi))
 #define PREFIX(NAME) cm_shim_ ## NAME
 
-#define MUTEXFIX(p) *((pthread_mutex_t **) p)
+#define MUTEXFIX(p) get_real_mutex(p)
 
 #define UNKNOWN_FUNC(NAME) fprintf(stderr, "[CM] Stub called: " #NAME "()\n")
 #define SUS(NAME) fprintf(stderr, "[CM] Sus function called: " #NAME "()\n")
@@ -46,6 +46,37 @@
 	int retval = VFUNC(__VA_ARGS__, args); \
 	va_end(args); \
 	return retval; \
+}
+
+pthread_mutex_t *get_real_mutex(pthread_mutex_t *__fake) {
+	pthread_mutex_t **fake = (pthread_mutex_t **) __fake;
+	pthread_mutex_t *real = *fake;
+	
+	switch ((size_t) real) {
+		case APTHREAD_MUTEX_INIT_VALUE: {
+			fprintf(stderr, "[CM] Init static mutex\n");
+			real = malloc(sizeof *real);
+			*real = (pthread_mutex_t) PTHREAD_MUTEX_INITIALIZER;
+			*fake = real;
+			break;
+		}
+		case APTHREAD_RECURSIVE_MUTEX_INIT_VALUE: {
+			fprintf(stderr, "[CM] Init static recursive mutex\n");
+			real = malloc(sizeof *real);
+			*real = (pthread_mutex_t) PTHREAD_RECURSIVE_MUTEX_INITIALIZER_NP;
+			*fake = real;
+			break;
+		}
+		case APTHREAD_ERRORCHECK_MUTEX_INIT_VALUE: {
+			fprintf(stderr, "[CM] Init static errorcheck mutex\n");
+			real = malloc(sizeof *real);
+			*real = (pthread_mutex_t) PTHREAD_ERRORCHECK_MUTEX_INITIALIZER_NP;
+			*fake = real;
+			break;
+		}
+	}
+	
+	return real;
 }
 
 ANDROID_ABI int PREFIX(closedir)(DIR* param0) {
