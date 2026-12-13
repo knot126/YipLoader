@@ -23,6 +23,7 @@
 #include <sys/time.h>
 #include <sys/stat.h>
 #include <sys/mman.h>
+#include <fcntl.h>
 
 #include <GLFW/glfw3.h>
 
@@ -38,6 +39,14 @@
 #define SUS(NAME) fprintf(stderr, "[CM] Sus function called: " #NAME "()\n")
 
 #define EXTRA_UNREF(T, NAME) ( *(T **)(NAME) )
+
+#define PRINTF_LIKE_VARARG_WRAPPER(VFUNC, LASTPRM, ...) { \
+	va_list args; \
+	va_start(args, LASTPRM); \
+	int retval = VFUNC(__VA_ARGS__, args); \
+	va_end(args); \
+	return retval; \
+}
 
 ANDROID_ABI int PREFIX(closedir)(DIR* param0) {
 	return closedir(param0);
@@ -55,22 +64,31 @@ ANDROID_ABI struct dirent* PREFIX(readdir)(DIR* param0) {
 // --------
 
 ANDROID_ABI int PREFIX(sem_wait)(sem_t * param0) {
-	return sem_wait(param0);
+	SUS(sem_wait);
+	return sem_wait(EXTRA_UNREF(sem_t, param0));
 }
 // --------
 
 ANDROID_ABI int PREFIX(sem_post)(sem_t * param0) {
-	return sem_post(param0);
+	SUS(sem_post);
+	return sem_post(EXTRA_UNREF(sem_t, param0));
 }
 // --------
 
 ANDROID_ABI int PREFIX(sem_destroy)(sem_t * param0) {
-	return sem_destroy(param0);
+	SUS(sem_destroy);
+	int ret = sem_destroy(EXTRA_UNREF(sem_t, param0));
+	free(param0);
+	return ret;
 }
 // --------
 
 ANDROID_ABI int PREFIX(sem_init)(sem_t *sem, int pshared, unsigned int value) {
-	return sem_init(sem, pshared, value);
+	SUS(sem_init);
+	sem_t *pSem = malloc(sizeof *sem);
+	int ret = sem_init(pSem, pshared, value);
+	*(sem_t **) sem = pSem;
+	return ret;
 }
 // --------
 
@@ -115,41 +133,50 @@ ANDROID_ABI char* PREFIX(setlocale)(int param0,  const char* param1) {
 // --------
 
 ANDROID_ABI int PREFIX(pthread_mutex_unlock)(pthread_mutex_t* param0)  {
+	SUS(pthread_mutex_unlock);
 	return pthread_mutex_unlock(MUTEXFIX(param0));
 }
 // --------
 
 ANDROID_ABI int PREFIX(pthread_cond_init)(pthread_cond_t* param0,  const pthread_condattr_t* param1)  {
 	pthread_cond_t *p = malloc(sizeof *p);
-	int ret = pthread_cond_init(p, param1);
+	int ret = pthread_cond_init(p, param1); // TODO is condattr actually getting a good value
 	*(pthread_cond_t **) param0 = p;
 	return ret;
 }
 // --------
 
 ANDROID_ABI int PREFIX(pthread_key_create)(pthread_key_t* param0,  void (*param1)(void*))  {
+	SUS(pthread_key_create);
 	return pthread_key_create(param0, param1);
 }
 // --------
 
 ANDROID_ABI int PREFIX(pthread_setspecific)(pthread_key_t param0,  const void* param1) {
+	SUS(pthread_setspecific);
 	return pthread_setspecific(param0, param1);
 }
 // --------
 
 ANDROID_ABI int PREFIX(pthread_mutexattr_init)(pthread_mutexattr_t* param0)  {
-	return pthread_mutexattr_init(param0);
+	SUS(pthread_mutexattr_init);
+	pthread_mutexattr_t *attr = malloc(sizeof *attr); // TODO gets leaked
+	int ret = pthread_mutexattr_init(attr);
+	*(pthread_mutexattr_t **) param0 = attr;
+	return ret;
 }
 // --------
 
 ANDROID_ABI void PREFIX(__pthread_cleanup_pop)(void* param0,  int param1) {
 	// TODO See note on __pthread_cleanup_push
 	// __pthread_cleanup_pop(param0, param1);
+	SUS(__pthread_cleanup_pop);
 }
 
 // --------
 
 ANDROID_ABI int PREFIX(pthread_attr_init)(pthread_attr_t* param0)  {
+	SUS(pthread_attr_init);
 	pthread_attr_t* attr = malloc(sizeof *attr); // TODO gets leaked
 	int ret = pthread_attr_init(attr);
 	*(pthread_attr_t **) param0 = attr;
@@ -158,21 +185,25 @@ ANDROID_ABI int PREFIX(pthread_attr_init)(pthread_attr_t* param0)  {
 // --------
 
 ANDROID_ABI int PREFIX(pthread_key_delete)(pthread_key_t param0) {
+	SUS(pthread_key_delete);
 	return pthread_key_delete(param0);
 }
 // --------
 
 ANDROID_ABI int PREFIX(pthread_attr_setstacksize)(pthread_attr_t* param0,  size_t stack_size)  {
+	SUS(pthread_attr_setstacksize);
 	return pthread_attr_setstacksize(EXTRA_UNREF(pthread_attr_t, param0), stack_size);
 }
 // --------
 
 ANDROID_ABI int PREFIX(pthread_attr_setdetachstate)(pthread_attr_t* param0,  int param1)  {
+	SUS(pthread_attr_setdetachstate);
 	return pthread_attr_setdetachstate(EXTRA_UNREF(pthread_attr_t, param0), param1);
 }
 // --------
 
 ANDROID_ABI int PREFIX(pthread_create)(pthread_t* param0,  pthread_attr_t const* param1,  void *(*param2)(void*),  void* param3)  {
+	SUS(pthread_create);
 	pthread_t *pthread = malloc(sizeof *pthread); // TODO gets leaked
 	int ret = pthread_create(pthread, EXTRA_UNREF(pthread_attr_t, param1), param2, param3);
 	*(pthread_t **) param0 = pthread;
@@ -181,6 +212,7 @@ ANDROID_ABI int PREFIX(pthread_create)(pthread_t* param0,  pthread_attr_t const*
 // --------
 
 ANDROID_ABI void* PREFIX(pthread_getspecific)(pthread_key_t param0) {
+	SUS(pthread_getspecific);
 	return pthread_getspecific(param0);
 }
 // --------
@@ -190,11 +222,13 @@ ANDROID_ABI void PREFIX(__pthread_cleanup_push)(void* pthread_cleanup_struct,  a
 	// implementing is very complex because the function can (and often is)
 	// a macro that declares a local variable.
 	// __pthread_cleanup_push(c, param1, param2);
+	SUS(__pthread_cleanup_push);
 }
 
 // --------
 
 ANDROID_ABI int PREFIX(pthread_cond_destroy)(pthread_cond_t* param0)  {
+	SUS(pthread_cond_destroy);
 	int ret = pthread_cond_destroy(EXTRA_UNREF(pthread_cond_t, param0));
 	free(param0);
 	return ret;
@@ -202,6 +236,7 @@ ANDROID_ABI int PREFIX(pthread_cond_destroy)(pthread_cond_t* param0)  {
 // --------
 
 ANDROID_ABI int PREFIX(pthread_cond_wait)(pthread_cond_t* param0,  pthread_mutex_t* param1)  {
+	SUS(pthread_cond_wait);
 	return pthread_cond_wait(EXTRA_UNREF(pthread_cond_t, param0), MUTEXFIX(param1));
 }
 // --------
@@ -217,6 +252,7 @@ ANDROID_ABI android_pthread_t PREFIX(pthread_self)(void)  {
 // --------
 
 ANDROID_ABI int PREFIX(pthread_mutex_destroy)(pthread_mutex_t* param0)  {
+	SUS(pthread_mutex_destroy);
 	int ret = pthread_mutex_destroy(MUTEXFIX(param0));
 	free(param0);
 	return ret;
@@ -224,18 +260,20 @@ ANDROID_ABI int PREFIX(pthread_mutex_destroy)(pthread_mutex_t* param0)  {
 // --------
 
 ANDROID_ABI int PREFIX(pthread_once)(pthread_once_t* param0,  void (*param1)(void))  {
+	SUS(pthread_once);
 	return pthread_once(param0, param1);
 }
 // --------
 
 ANDROID_ABI int PREFIX(pthread_mutex_init)(pthread_mutex_t* param0,  const pthread_mutexattr_t* param1)  {
+	SUS(pthread_mutex_init);
 	pthread_mutex_t *mfix = malloc(sizeof(pthread_mutex_t)); // TODO gets leaked
 	
 	if (!mfix) {
 		return -1;
 	}
 	
-	int ret = pthread_mutex_init(mfix, param1);
+	int ret = pthread_mutex_init(mfix, param1 ? EXTRA_UNREF(pthread_mutexattr_t, param1) : NULL);
 	
 	*((pthread_mutex_t **) param0) = mfix;
 	
@@ -244,21 +282,25 @@ ANDROID_ABI int PREFIX(pthread_mutex_init)(pthread_mutex_t* param0,  const pthre
 // --------
 
 ANDROID_ABI int PREFIX(pthread_mutexattr_settype)(pthread_mutexattr_t* param0,  int param1)  {
-	return pthread_mutexattr_settype(param0, param1);
+	SUS(pthread_mutexattr_settype);
+	return pthread_mutexattr_settype(EXTRA_UNREF(pthread_mutexattr_t, param0), param1);
 }
 // --------
 
 ANDROID_ABI int PREFIX(pthread_mutex_lock)(pthread_mutex_t* param0)  {
+	SUS(pthread_mutex_lock);
 	return pthread_mutex_lock(MUTEXFIX(param0));
 }
 // --------
 
 ANDROID_ABI int PREFIX(pthread_cond_broadcast)(pthread_cond_t* param0)  {
+	SUS(pthread_cond_broadcast);
 	return pthread_cond_broadcast(EXTRA_UNREF(pthread_cond_t, param0));
 }
 // --------
 
 ANDROID_ABI int PREFIX(pthread_mutex_trylock)(pthread_mutex_t* param0)  {
+	SUS(pthread_mutex_trylock);
 	return pthread_mutex_trylock(MUTEXFIX(param0));
 }
 // --------
@@ -611,40 +653,51 @@ ANDROID_ABI void* PREFIX(memset)(void * param0,  int param1,  size_t param2) {
 // --------
 
 ANDROID_ABI struct hostent *PREFIX(gethostbyname)(const char * param0) {
+	SUS(gethostbyname);
 	return gethostbyname(param0);
 }
 // --------
 
 ANDROID_ABI int PREFIX(getnameinfo)(const struct sockaddr * param0,  socklen_t param1,  char * param2,  size_t param3,  char * param4,  size_t param5,  int param6) {
+	SUS(getnameinfo);
 	return getnameinfo(param0, param1, param2, param3, param4, param5, param6);
 }
 // --------
 
 ANDROID_ABI void* PREFIX(dlsym)(void* handle, const char* symbol) {
-	return dlsym(handle, symbol);
+	return NULL;//return dlsym(handle, symbol);
 }
 // --------
 
 ANDROID_ABI int PREFIX(dlclose)(void* handle) {
-	return dlclose(handle);
+	//return dlclose(handle);
+	return 0;
 }
 // --------
 
 ANDROID_ABI void* PREFIX(dlopen)(const char* filename, int flag) {
-	return dlopen(filename, flag);
+	//return dlopen(filename, flag);
+	return NULL;
 }
 // --------
 
-ANDROID_ABI int PREFIX(open)(const char* param0,  int param1,  ...) {
+ANDROID_ABI int PREFIX(open)(const char* param0, int param1, mode_t mode) /* this was varadic but it should be fine like this */ {
 	// TODO
 	// return open(param0, param1, param2);
-	return -1;
+	SUS(open);
+	return open(param0, param1, mode);
 }
 // --------
 
-ANDROID_ABI int PREFIX(fcntl)(int param0,  int param1,  ...) {
-	// TODO return fcntl(param0, param1, param2);
-	return -1;
+union fcntl_last_arg {
+	int asInt;
+	void *asPtr;
+};
+
+ANDROID_ABI int PREFIX(fcntl)(int param0, int param1, union fcntl_last_arg arg) /* same here */ {
+	// TODO make sure this is actually okay i think amybe no
+	SUS(fcntl);
+	return fcntl(param0, param1, arg.asPtr);
 }
 // --------
 
@@ -751,8 +804,15 @@ ANDROID_ABI int PREFIX(fseek)(FILE * param0,  long param1,  int param2) {
 // --------
 
 ANDROID_ABI int PREFIX(sprintf)(char*  param0,  const char*  param1,  ...)  {
+	SUS(sprintf);
 	//return sprintf(param0, param1, param2);
-	return 0; // TODO
+	// return 0;
+	// va_list args;
+	// va_start(args, param1);
+	// int retval = vsprintf(param0, param1, args);
+	// va_end(args);
+	// return retval;
+	PRINTF_LIKE_VARARG_WRAPPER(vsprintf, param1, param0, param1);
 }
 // --------
 
@@ -768,7 +828,15 @@ ANDROID_ABI char* PREFIX(tmpnam)(char* param0)  {
 
 ANDROID_ABI int PREFIX(fprintf)(FILE *  param0,  const char *  param1,  ...)  {
 	// return fprintf(param0, param1, param2);
-	return 0; // TODO
+	// return 0;
+	// SUS(fprintf);
+	// va_list args;
+	// va_start(args, param1);
+	// int retval = vfprintf(param0, param1, args);
+	// va_end(args);
+	// return retval;
+	SUS(fprintf);
+	PRINTF_LIKE_VARARG_WRAPPER(vfprintf, param1, param0, param1);
 }
 // --------
 
@@ -833,8 +901,10 @@ ANDROID_ABI FILE *PREFIX(fopen)(const char *  param0,  const char *  param1) {
 // --------
 
 ANDROID_ABI int PREFIX(fscanf)(FILE *  param0,  const char *  param1,  ...)  {
-	// return fscanf(param0, param1, param2); TODO
-	return 0;
+	// return fscanf(param0, param1, param2);
+	// return 0;
+	SUS(fscanf);
+	PRINTF_LIKE_VARARG_WRAPPER(vfscanf, param1, param0, param1);
 }
 // --------
 
@@ -870,19 +940,25 @@ ANDROID_ABI char *PREFIX(fgets)(char *  param0,  int param1,  FILE *  param2) {
 
 ANDROID_ABI int PREFIX(printf)(const char *  param0,  ...)  {
 	// return printf(param0, param1);
-	return 0;
+	// return 0;
+	SUS(printf);
+	PRINTF_LIKE_VARARG_WRAPPER(vprintf, param0, param0);
 }
 // --------
 
 ANDROID_ABI int PREFIX(snprintf)(char *  param0,  size_t param1,  const char *  param2,  ...)  {
 	// return snprintf(param0, param1, param2, param3);
-	return 0;
+	// return 0;
+	SUS(snprintf);
+	PRINTF_LIKE_VARARG_WRAPPER(vsnprintf, param2, param0, param1, param2);
 }
 // --------
 
 ANDROID_ABI int PREFIX(sscanf)(const char *  param0,  const char *  param1,  ...)  {
 	// return sscanf(param0, param1, param2);
-	return 0;
+	// return 0;
+	SUS(sscanf);
+	PRINTF_LIKE_VARARG_WRAPPER(vsscanf, param1, param0, param1);
 }
 // --------
 
@@ -1410,6 +1486,8 @@ ANDROID_ABI int PREFIX(ALooper_pollAll)(int timeoutMillis, int* outFd, int* outE
 		// todo
 	}
 	
+	glfwPollEvents();
+	
 	return ALOOPER_POLL_TIMEOUT;
 }
 // --------
@@ -1584,7 +1662,11 @@ ANDROID_ABI EGLBoolean PREFIX(eglGetConfigAttrib)(EGLDisplay dpy, EGLConfig conf
 		case EGL_BLUE_SIZE:  glGetIntegerv(GL_BLUE_BITS, value);  break;
 		case EGL_ALPHA_SIZE: glGetIntegerv(GL_ALPHA_BITS, value); break;
 		case EGL_DEPTH_SIZE: glGetIntegerv(GL_DEPTH_BITS, value); break;
-		case EGL_NATIVE_VISUAL_ID: *value = 0;
+		case EGL_NATIVE_VISUAL_ID: *value = 0; break;
+		default: {
+			fprintf(stderr, "[CM] eglGetConfigAttrib(): unknown attribute 0x%x\n", attribute);
+			*value = 0;
+		}
 	}
 	return EGL_TRUE;
 }
@@ -1639,7 +1721,14 @@ ANDROID_ABI const char * PREFIX(eglQueryString)(EGLDisplay dpy, EGLint name) {
 ANDROID_ABI EGLBoolean PREFIX(eglGetConfigs)(EGLDisplay dpy, EGLConfig *configs, EGLint config_size, EGLint *num_config) {
 	// return eglGetConfigs(dpy, configs, config_size, num_config);
 	fprintf(stderr, "[CM] eglGetConfigs\n");
-	return EGL_FALSE;
+	// bro i didnt imlement this
+	if (config_size) {
+		configs[0] = (EGLConfig)(-1);
+	}
+	
+	*num_config = 1;
+	
+	return EGL_TRUE;
 }
 // --------
 
@@ -1653,7 +1742,9 @@ ANDROID_ABI EGLSurface PREFIX(eglCreateWindowSurface)(EGLDisplay dpy, EGLConfig 
 ANDROID_ABI EGLBoolean PREFIX(eglChooseConfig)(EGLDisplay dpy, const EGLint *attrib_list, EGLConfig *configs, EGLint config_size, EGLint *num_config) {
 	// return eglChooseConfig(dpy, attrib_list, configs, config_size, num_config);
 	fprintf(stderr, "[CM] eglChooseConfig\n");
-	configs[0] = (EGLConfig)(-1);
+	if (config_size) {
+		configs[0] = (EGLConfig)(-1);
+	}
 	*num_config = 1;
 	return EGL_TRUE;
 }

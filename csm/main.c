@@ -3,6 +3,7 @@
 #include <yiploader.h>
 #include <GLFW/glfw3.h>
 #include <sys/stat.h>
+#include <ctype.h>
 
 #include "asset_manager.h"
 #include "android.h"
@@ -33,6 +34,18 @@ void *cm_library_lookup(struct Leaf *self, void *handle, const char *symbol) {
 	if (!strcmp(symbol, "__stack_chk_guard")) {
 		static int __stack_chk_guard_dummy = 0;
 		return &__stack_chk_guard_dummy;
+	}
+	else if (!strcmp(symbol, "_ctype_")) {
+		extern const char _ctype_[];
+		return (void *) &_ctype_;
+	}
+	else if (!strcmp(symbol, "_tolower_tab_")) {
+		extern const short _tolower_tab_[];
+		return (void *) &_tolower_tab_;
+	}
+	else if (!strcmp(symbol, "_toupper_tab_")) {
+		extern const short _toupper_tab_[];
+		return (void *) &_toupper_tab_;
 	}
 	
 	return NULL;

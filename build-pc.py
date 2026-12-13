@@ -20,7 +20,8 @@ CSM_FILES = [
 	'main.c',
 	'shims.c',
 	'asset_manager.c',
-	'hooks.c'
+	'hooks.c',
+	'ctype.c'
 ]
 
 os.system(f'clang -fpic -shared -m32 -g -Ijni/yip -o build-pc/libcompat.so {" ".join([f"csm/" + f for f in CSM_FILES])} -Lpc-static-libraries -lm -ldl -lpthread -lGLESv2 -lglfw3')
