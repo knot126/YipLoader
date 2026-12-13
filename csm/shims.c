@@ -678,6 +678,7 @@ ANDROID_ABI ssize_t PREFIX(write)(int param0,  const void * param1,  size_t para
 // --------
 
 ANDROID_ABI int PREFIX(usleep)(useconds_t param0) {
+	fprintf(stderr, "usleep(%llu)", param0);
 	return usleep(param0);
 }
 // --------
