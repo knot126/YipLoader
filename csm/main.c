@@ -1,9 +1,12 @@
 #include <stdio.h>
 #include <dlfcn.h>
 #include <yiploader.h>
+#include <GLFW/glfw3.h>
 
 #include "asset_manager.h"
 #include "android.h"
+
+struct android_app *gApp;
 
 void *cm_library_open(struct Leaf *self, const char *name) {
 	fprintf(stderr, "CSM Library: %s\n", name);
@@ -39,8 +42,13 @@ void cm_library_close(struct Leaf *self, void *handle) {
 }
 
 void cm_init(struct android_app *self, const char *basePath) {
+	if (!glfwInit()) {
+		fprintf(stderr, "[CM] glfw init failed!\n");
+	}
+	
 	fprintf(stderr, "[CM] struct android_app=<%p>\n", self);
 	memset(self, 0, sizeof *self);
+	gApp = self;
 	
 	ANativeActivity *activity = malloc(sizeof *activity);
 	

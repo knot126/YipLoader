@@ -80,6 +80,13 @@ struct ALooper;
 typedef struct ALooper ALooper;
 typedef int (*ALooper_callbackFunc)(int fd, int events, void* data);
 
+enum {
+    ALOOPER_POLL_WAKE = -1,
+    ALOOPER_POLL_CALLBACK = -2,
+    ALOOPER_POLL_TIMEOUT = -3,
+    ALOOPER_POLL_ERROR = -4
+};
+
 struct ANativeActivityCallbacks;
 
 typedef struct ANativeActivity {

@@ -4,3 +4,4 @@ docs/
 obj/
 build-pc/
 *.zip
+*.a
