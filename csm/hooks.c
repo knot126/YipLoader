@@ -10,6 +10,7 @@ const char *cm_detours[] = {
 	"_Z8javaInitP11android_app",
 	"_Z11javaCommandRK8QiString",
 	"_Z15computeChecksumRK8QiStringPc",
+	"_Znwj7MemType",
 	NULL,
 };
 
@@ -18,7 +19,12 @@ int _Z8javaInitP11android_app(struct android_app *self) {
 }
 
 QiString _Z11javaCommandRK8QiString(QiString *command) {
-	QiString string = {};
+	fprintf(stderr, "[CM] javaCommand(%s)\n", command->data ? command->data : command->cache);
+	QiString string;
+	string.data = NULL;
+	string.capacity = 0x20;
+	string.length = 0;
+	string.cache[0] = '\0';
 	return string;
 }
 
@@ -38,4 +44,9 @@ void _Z15computeChecksumRK8QiStringPc(QiString *apk_path, char *buffer) {
 	read(fd, buffer, 256);
 	close(fd);
 	CMAsset_close(asset);
+}
+
+void *_Znwj7MemType(size_t size, int memtype) {
+	fprintf(stderr, "[CM] operator.new(0x%zx)\n", size);
+	return malloc(size);
 }

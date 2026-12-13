@@ -2,6 +2,7 @@
 #include <dlfcn.h>
 #include <yiploader.h>
 #include <GLFW/glfw3.h>
+#include <sys/stat.h>
 
 #include "asset_manager.h"
 #include "android.h"
@@ -41,6 +42,14 @@ void cm_library_close(struct Leaf *self, void *handle) {
 	return;
 }
 
+char *concatdup(const char *a, const char *b) {
+	char *str = malloc(strlen(a) + strlen(b) + 1);
+	if (!str) { return NULL; }
+	strcpy(str, a);
+	strcat(str, b);
+	return str;
+}
+
 void cm_init(struct android_app *self, const char *basePath) {
 	if (!glfwInit()) {
 		fprintf(stderr, "[CM] glfw init failed!\n");
@@ -58,6 +67,11 @@ void cm_init(struct android_app *self, const char *basePath) {
 	
 	memset(self, 0, sizeof *activity);
 	self->activity = activity;
+	self->activity->internalDataPath = concatdup(basePath, "/internal");
+	self->activity->externalDataPath = concatdup(basePath, "/external");
+	
+	mkdir(self->activity->internalDataPath, 0666);
+	mkdir(self->activity->externalDataPath, 0666);
 	
 	gAssetManager = CMAssetManager_create(basePath);
 	

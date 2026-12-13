@@ -34,6 +34,9 @@
 
 #define MUTEXFIX(p) *((pthread_mutex_t **) p)
 
+#define UNKNOWN_FUNC(NAME) fprintf(stderr, "[CM] Stub called: " #NAME "()\n")
+#define SUS(NAME) fprintf(stderr, "[CM] Sus function called: " #NAME "()\n")
+
 ANDROID_ABI int PREFIX(closedir)(DIR* param0) {
 	return closedir(param0);
 }
@@ -650,6 +653,7 @@ ANDROID_ABI int PREFIX(pipe)(int * param0) {
 // --------
 
 ANDROID_ABI pid_t PREFIX(getpid)(void) {
+	SUS(getpid);
 	return getpid();
 }
 // --------
@@ -1205,8 +1209,6 @@ ANDROID_ABI void PREFIX(glPolygonOffset)(GLfloat factor, GLfloat units) {
 	glPolygonOffset(factor, units);
 }
 // --------
-
-#define UNKNOWN_FUNC(NAME) fprintf(stderr, "[CM] Stub called: " #NAME "()\n")
 
 ANDROID_ABI void PREFIX(AConfiguration_fromAssetManager)(AConfiguration* out, AAssetManager* am) {
 	// AConfiguration_fromAssetManager(out, am);
