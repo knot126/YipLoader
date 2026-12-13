@@ -4,6 +4,7 @@
 #include <GLFW/glfw3.h>
 #include <sys/stat.h>
 #include <ctype.h>
+#include <unistd.h>
 
 #include "asset_manager.h"
 #include "android.h"
@@ -93,5 +94,7 @@ void cm_init(struct android_app *self, const char *basePath) {
 	}
 	
 	activity->assetManager = (AAssetManager *) gAssetManager;
+	
+	// chdir(self->activity->internalDataPath);
 }
 

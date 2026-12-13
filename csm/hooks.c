@@ -21,7 +21,7 @@ int _Z8javaInitP11android_app(struct android_app *self) {
 }
 
 QiString _Z11javaCommandRK8QiString(QiString *command) {
-	fprintf(stderr, "[CM] javaCommand(%s)\n", command->data ? command->data : command->cache);
+	// fprintf(stderr, "[CM] javaCommand(%s)\n", command->data ? command->data : command->cache);
 	QiString string;
 	string.data = NULL;
 	string.capacity = 0x20;
@@ -49,7 +49,7 @@ void _Z15computeChecksumRK8QiStringPc(QiString *apk_path, char *buffer) {
 }
 
 void *_Znwj7MemType(size_t size, int memtype) {
-	fprintf(stderr, "[CM] operator.new(0x%zx)\n", size);
+	// fprintf(stderr, "[CM] operator.new(0x%zx)\n", size);
 	return malloc(size);
 }
 

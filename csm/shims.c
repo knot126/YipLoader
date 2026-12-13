@@ -164,7 +164,7 @@ ANDROID_ABI char* PREFIX(setlocale)(int param0,  const char* param1) {
 // --------
 
 ANDROID_ABI int PREFIX(pthread_mutex_unlock)(pthread_mutex_t* param0)  {
-	SUS(pthread_mutex_unlock);
+	// SUS(pthread_mutex_unlock);
 	return pthread_mutex_unlock(MUTEXFIX(param0));
 }
 // --------
@@ -268,7 +268,7 @@ ANDROID_ABI int PREFIX(pthread_cond_destroy)(pthread_cond_t* param0)  {
 
 ANDROID_ABI int PREFIX(pthread_cond_wait)(pthread_cond_t* param0,  pthread_mutex_t* param1)  {
 	SUS(pthread_cond_wait);
-	return pthread_cond_wait(EXTRA_UNREF(pthread_cond_t, param0), MUTEXFIX(param1));
+	return pthread_cond_wait(EXTRA_UNREF(pthread_cond_t, param0), *(pthread_mutex_t **)(param1));
 }
 // --------
 
@@ -284,8 +284,8 @@ ANDROID_ABI android_pthread_t PREFIX(pthread_self)(void)  {
 
 ANDROID_ABI int PREFIX(pthread_mutex_destroy)(pthread_mutex_t* param0)  {
 	SUS(pthread_mutex_destroy);
-	int ret = pthread_mutex_destroy(MUTEXFIX(param0));
-	free(param0);
+	int ret = pthread_mutex_destroy(*(pthread_mutex_t **) param0);
+	// free(param0); - FIXME: This crashes. Why!?
 	return ret;
 }
 // --------
@@ -319,7 +319,7 @@ ANDROID_ABI int PREFIX(pthread_mutexattr_settype)(pthread_mutexattr_t* param0,  
 // --------
 
 ANDROID_ABI int PREFIX(pthread_mutex_lock)(pthread_mutex_t* param0)  {
-	SUS(pthread_mutex_lock);
+	// SUS(pthread_mutex_lock);
 	return pthread_mutex_lock(MUTEXFIX(param0));
 }
 // --------
@@ -784,7 +784,7 @@ ANDROID_ABI ssize_t PREFIX(write)(int param0,  const void * param1,  size_t para
 // --------
 
 ANDROID_ABI int PREFIX(usleep)(useconds_t param0) {
-	fprintf(stderr, "[CM] usleep(%u)\n", param0);
+	// fprintf(stderr, "[CM] usleep(%u)\n", param0);
 	return usleep(param0);
 }
 // --------
@@ -835,14 +835,7 @@ ANDROID_ABI int PREFIX(fseek)(FILE * param0,  long param1,  int param2) {
 // --------
 
 ANDROID_ABI int PREFIX(sprintf)(char*  param0,  const char*  param1,  ...)  {
-	SUS(sprintf);
-	//return sprintf(param0, param1, param2);
-	// return 0;
-	// va_list args;
-	// va_start(args, param1);
-	// int retval = vsprintf(param0, param1, args);
-	// va_end(args);
-	// return retval;
+	// SUS(sprintf);
 	PRINTF_LIKE_VARARG_WRAPPER(vsprintf, param1, param0, param1);
 }
 // --------
@@ -858,15 +851,7 @@ ANDROID_ABI char* PREFIX(tmpnam)(char* param0)  {
 // --------
 
 ANDROID_ABI int PREFIX(fprintf)(FILE *  param0,  const char *  param1,  ...)  {
-	// return fprintf(param0, param1, param2);
-	// return 0;
 	// SUS(fprintf);
-	// va_list args;
-	// va_start(args, param1);
-	// int retval = vfprintf(param0, param1, args);
-	// va_end(args);
-	// return retval;
-	SUS(fprintf);
 	PRINTF_LIKE_VARARG_WRAPPER(vfprintf, param1, param0, param1);
 }
 // --------
@@ -1385,15 +1370,15 @@ ANDROID_ABI void PREFIX(AInputQueue_finishEvent)(AInputQueue* queue, AInputEvent
 
 ANDROID_ABI float PREFIX(AMotionEvent_getX)(const AInputEvent* motion_event, size_t pointer_index)  {
 	// return AMotionEvent_getX(motion_event, pointer_index);
-	UNKNOWN_FUNC(AMotionEvent_getX);
-	return 0;
+	// UNKNOWN_FUNC(AMotionEvent_getX);
+	return motion_event->x;
 }
 // --------
 
 ANDROID_ABI int32_t PREFIX(AMotionEvent_getAction)(const AInputEvent* motion_event) {
 	// return AMotionEvent_getAction(motion_event);
-	UNKNOWN_FUNC(AMotionEvent_getAction);
-	return 0;
+	// UNKNOWN_FUNC(AMotionEvent_getAction);
+	return motion_event->action;
 }
 // --------
 
@@ -1412,22 +1397,22 @@ ANDROID_ABI int32_t PREFIX(AInputQueue_getEvent)(AInputQueue* queue, AInputEvent
 
 ANDROID_ABI int32_t PREFIX(AInputEvent_getType)(const AInputEvent* event) {
 	// return AInputEvent_getType(event);
-	UNKNOWN_FUNC(AInputEvent_getType);
-	return 0;
+	// UNKNOWN_FUNC(AInputEvent_getType);
+	return event->type;
 }
 // --------
 
 ANDROID_ABI int32_t PREFIX(AMotionEvent_getPointerId)(const AInputEvent* motion_event, size_t pointer_index) {
 	// return AMotionEvent_getPointerId(motion_event, pointer_index);
-	UNKNOWN_FUNC(AMotionEvent_getPointerId);
+	// UNKNOWN_FUNC(AMotionEvent_getPointerId);
 	return 0;
 }
 // --------
 
 ANDROID_ABI float PREFIX(AMotionEvent_getY)(const AInputEvent* motion_event, size_t pointer_index)  {
 	// return AMotionEvent_getY(motion_event, pointer_index);
-	UNKNOWN_FUNC(AMotionEvent_getY);
-	return 0;
+	// UNKNOWN_FUNC(AMotionEvent_getY);
+	return motion_event->y;
 }
 // --------
 
@@ -1440,8 +1425,8 @@ ANDROID_ABI int32_t PREFIX(AKeyEvent_getAction)(const AInputEvent* key_event) {
 
 ANDROID_ABI int32_t PREFIX(AInputEvent_getSource)(const AInputEvent* event) {
 	// return AInputEvent_getSource(event);
-	UNKNOWN_FUNC(AInputEvent_getSource);
-	return 0;
+	// UNKNOWN_FUNC(AInputEvent_getSource);
+	return event->source;
 }
 // --------
 
@@ -1454,8 +1439,8 @@ ANDROID_ABI int32_t PREFIX(AKeyEvent_getKeyCode)(const AInputEvent* key_event) {
 
 ANDROID_ABI size_t PREFIX(AMotionEvent_getPointerCount)(const AInputEvent* motion_event) {
 	// return AMotionEvent_getPointerCount(motion_event);
-	UNKNOWN_FUNC(AMotionEvent_getPointerCount);
-	return 0;
+	// UNKNOWN_FUNC(AMotionEvent_getPointerCount);
+	return 1;
 }
 // --------
 
@@ -1497,10 +1482,47 @@ ANDROID_ABI ALooper* PREFIX(ALooper_prepare)(int opts) {
 extern struct android_app *gApp;
 int firstTime = 1;
 GLFWwindow *window;
+AInputEvent fakeTouchEvent;
+int isDown = 0;
+
+void cm_process_mouse_button(GLFWwindow *window, int button, int action, int mods) {
+	if (button != GLFW_MOUSE_BUTTON_LEFT) {
+		return;
+	}
+	
+	fakeTouchEvent.type = AINPUT_EVENT_TYPE_MOTION;
+	fakeTouchEvent.source = AINPUT_SOURCE_CLASS_POINTER;
+	
+	if (action == GLFW_PRESS) {
+		isDown = 1;
+		fakeTouchEvent.action = AMOTION_EVENT_ACTION_POINTER_DOWN;
+		gApp->onInputEvent(gApp, &fakeTouchEvent);
+	}
+	else if (action == GLFW_RELEASE) {
+		isDown = 0;
+		fakeTouchEvent.action = AMOTION_EVENT_ACTION_POINTER_UP;
+		gApp->onInputEvent(gApp, &fakeTouchEvent);
+	}
+}
+
+void cm_process_mouse_position(GLFWwindow *window, double x, double y) {
+	float scaleX, scaleY;
+	glfwGetWindowContentScale(window, &scaleX, &scaleY);
+	
+	fakeTouchEvent.x = scaleX * x;
+	fakeTouchEvent.y = scaleY * y;
+	
+	if (isDown) {
+		fakeTouchEvent.type = AINPUT_EVENT_TYPE_MOTION;
+		fakeTouchEvent.source = AINPUT_SOURCE_CLASS_POINTER;
+		fakeTouchEvent.action = AMOTION_EVENT_ACTION_MOVE;
+		gApp->onInputEvent(gApp, &fakeTouchEvent);
+	}
+}
 
 ANDROID_ABI int PREFIX(ALooper_pollAll)(int timeoutMillis, int* outFd, int* outEvents, void** outData) {
 	// return ALooper_pollAll(timeoutMillis, outFd, outEvents, outData);
-	UNKNOWN_FUNC(ALooper_pollAll);
+	// UNKNOWN_FUNC(ALooper_pollAll);
 	
 	/* DO EVENT PROCESSING HERE */
 	if (firstTime) {
@@ -1509,12 +1531,16 @@ ANDROID_ABI int PREFIX(ALooper_pollAll)(int timeoutMillis, int* outFd, int* outE
 		glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 2);
 		glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 0);
 		window = glfwCreateWindow(1280, 720, "Smash Hit", NULL, NULL);
+		glfwSetMouseButtonCallback(window, cm_process_mouse_button);
+		glfwSetCursorPosCallback(window, cm_process_mouse_position);
 		gApp->window = (ANativeWindow *) window;
 		gApp->onAppCmd(gApp, APP_CMD_INIT_WINDOW);
 		firstTime = 0;
 	}
 	else if (window && glfwWindowShouldClose(window)) {
 		// todo
+		gApp->destroyRequested = 1;
+		gApp->onAppCmd(gApp, APP_CMD_TERM_WINDOW);
 	}
 	
 	glfwPollEvents();
@@ -1707,12 +1733,22 @@ ANDROID_ABI EGLBoolean PREFIX(eglQuerySurface)(EGLDisplay dpy, EGLSurface surfac
 	// return eglQuerySurface(dpy, surface, attribute, value);
 	fprintf(stderr, "[CM] eglQuerySurface\n");
 	switch (attribute) {
-		case EGL_HEIGHT:
-			glfwGetWindowSize(window, NULL, value);
+		case EGL_HEIGHT: {
+			float scale;
+			int size;
+			glfwGetWindowContentScale(window, NULL, &scale);
+			glfwGetWindowSize(window, NULL, &size);
+			*value = (int)(scale * (float)size);
 			break;
-		case EGL_WIDTH:
-			glfwGetWindowSize(window, value, NULL);
+		}
+		case EGL_WIDTH: {
+			float scale;
+			int size;
+			glfwGetWindowContentScale(window, &scale, NULL);
+			glfwGetWindowSize(window, &size, NULL);
+			*value = (int)(scale * (float)size);
 			break;
+		}
 		default:
 			*value = 0;
 			break;
@@ -1790,7 +1826,7 @@ ANDROID_ABI void *PREFIX(eglGetProcAddress)(const char *procname) {
 
 ANDROID_ABI EGLBoolean PREFIX(eglSwapBuffers)(EGLDisplay dpy, EGLSurface surface) {
 	// return eglSwapBuffers(dpy, surface);
-	fprintf(stderr, "[CM] eglSwapBuffers\n");
+	// fprintf(stderr, "[CM] eglSwapBuffers\n");
 	glfwSwapBuffers(window);
 	return EGL_TRUE;
 }

@@ -42,7 +42,52 @@ struct JNIEnv;
 typedef struct JNIEnv JNIEnv;
 
 struct AInputEvent;
-typedef struct AInputEvent AInputEvent;
+typedef struct AInputEvent {
+    /* WARNING: Not the actual defition, just the one we use for our purposes. */
+    int32_t type;
+    int32_t source;
+    int32_t action;
+    float x;
+    float y;
+} AInputEvent;
+
+enum {
+    AINPUT_SOURCE_CLASS_MASK = 0x000000ff,
+    
+    AINPUT_SOURCE_CLASS_NONE = 0x00000000,
+    AINPUT_SOURCE_CLASS_BUTTON = 0x00000001,
+    AINPUT_SOURCE_CLASS_POINTER = 0x00000002,
+    AINPUT_SOURCE_CLASS_NAVIGATION = 0x00000004,
+    AINPUT_SOURCE_CLASS_POSITION = 0x00000008,
+    AINPUT_SOURCE_CLASS_JOYSTICK = 0x00000010,
+};
+
+enum {
+    AINPUT_EVENT_TYPE_KEY = 1,
+    AINPUT_EVENT_TYPE_MOTION = 2
+};
+
+enum {
+    AKEY_EVENT_ACTION_DOWN = 0,
+    AKEY_EVENT_ACTION_UP = 1,
+    AKEY_EVENT_ACTION_MULTIPLE = 2
+};
+
+enum {
+    AMOTION_EVENT_ACTION_MASK = 0xff,
+    AMOTION_EVENT_ACTION_POINTER_INDEX_MASK  = 0xff00,
+    AMOTION_EVENT_ACTION_DOWN = 0,
+    AMOTION_EVENT_ACTION_UP = 1,
+    AMOTION_EVENT_ACTION_MOVE = 2,
+    AMOTION_EVENT_ACTION_CANCEL = 3,
+    AMOTION_EVENT_ACTION_OUTSIDE = 4,
+    AMOTION_EVENT_ACTION_POINTER_DOWN = 5,
+    AMOTION_EVENT_ACTION_POINTER_UP = 6,
+    AMOTION_EVENT_ACTION_HOVER_MOVE = 7,
+    AMOTION_EVENT_ACTION_SCROLL = 8,
+    AMOTION_EVENT_ACTION_HOVER_ENTER = 9,
+    AMOTION_EVENT_ACTION_HOVER_EXIT = 10,
+};
 
 struct AInputQueue;
 typedef struct AInputQueue AInputQueue;
