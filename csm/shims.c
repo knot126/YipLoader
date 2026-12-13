@@ -37,6 +37,8 @@
 #define UNKNOWN_FUNC(NAME) fprintf(stderr, "[CM] Stub called: " #NAME "()\n")
 #define SUS(NAME) fprintf(stderr, "[CM] Sus function called: " #NAME "()\n")
 
+#define EXTRA_UNREF(T, NAME) ( *(T **)(NAME) )
+
 ANDROID_ABI int PREFIX(closedir)(DIR* param0) {
 	return closedir(param0);
 }
@@ -118,7 +120,10 @@ ANDROID_ABI int PREFIX(pthread_mutex_unlock)(pthread_mutex_t* param0)  {
 // --------
 
 ANDROID_ABI int PREFIX(pthread_cond_init)(pthread_cond_t* param0,  const pthread_condattr_t* param1)  {
-	return pthread_cond_init(param0, param1);
+	pthread_cond_t *p = malloc(sizeof *p);
+	int ret = pthread_cond_init(p, param1);
+	*(pthread_cond_t **) param0 = p;
+	return ret;
 }
 // --------
 
@@ -137,17 +142,18 @@ ANDROID_ABI int PREFIX(pthread_mutexattr_init)(pthread_mutexattr_t* param0)  {
 }
 // --------
 
-#if 0
-ANDROID_ABI void PREFIX(__pthread_cleanup_pop)(__pthread_cleanup_t* param0,  int param1) {
-	// TODO
+ANDROID_ABI void PREFIX(__pthread_cleanup_pop)(void* param0,  int param1) {
+	// TODO See note on __pthread_cleanup_push
 	// __pthread_cleanup_pop(param0, param1);
 }
-#endif
 
 // --------
 
 ANDROID_ABI int PREFIX(pthread_attr_init)(pthread_attr_t* param0)  {
-	return pthread_attr_init(param0);
+	pthread_attr_t* attr = malloc(sizeof *attr); // TODO gets leaked
+	int ret = pthread_attr_init(attr);
+	*(pthread_attr_t **) param0 = attr;
+	return ret;
 }
 // --------
 
@@ -157,17 +163,20 @@ ANDROID_ABI int PREFIX(pthread_key_delete)(pthread_key_t param0) {
 // --------
 
 ANDROID_ABI int PREFIX(pthread_attr_setstacksize)(pthread_attr_t* param0,  size_t stack_size)  {
-	return pthread_attr_setstacksize(param0, stack_size);
+	return pthread_attr_setstacksize(EXTRA_UNREF(pthread_attr_t, param0), stack_size);
 }
 // --------
 
 ANDROID_ABI int PREFIX(pthread_attr_setdetachstate)(pthread_attr_t* param0,  int param1)  {
-	return pthread_attr_setdetachstate(param0, param1);
+	return pthread_attr_setdetachstate(EXTRA_UNREF(pthread_attr_t, param0), param1);
 }
 // --------
 
 ANDROID_ABI int PREFIX(pthread_create)(pthread_t* param0,  pthread_attr_t const* param1,  void *(*param2)(void*),  void* param3)  {
-	return pthread_create(param0, param1, param2, param3);
+	pthread_t *pthread = malloc(sizeof *pthread); // TODO gets leaked
+	int ret = pthread_create(pthread, EXTRA_UNREF(pthread_attr_t, param1), param2, param3);
+	*(pthread_t **) param0 = pthread;
+	return ret;
 }
 // --------
 
@@ -176,27 +185,34 @@ ANDROID_ABI void* PREFIX(pthread_getspecific)(pthread_key_t param0) {
 }
 // --------
 
-#if 0
-ANDROID_ABI void PREFIX(__pthread_cleanup_push)(__pthread_cleanup_t* c,  __pthread_cleanup_func_t param1,  void* param2) {
-	// TODO
+ANDROID_ABI void PREFIX(__pthread_cleanup_push)(void* pthread_cleanup_struct,  android_pthread_cleanup_func_t param1,  void* param2) {
+	// TODO smash hit doesn't really need it for anything important and
+	// implementing is very complex because the function can (and often is)
+	// a macro that declares a local variable.
 	// __pthread_cleanup_push(c, param1, param2);
 }
-#endif
 
 // --------
 
 ANDROID_ABI int PREFIX(pthread_cond_destroy)(pthread_cond_t* param0)  {
-	return pthread_cond_destroy(param0);
+	int ret = pthread_cond_destroy(EXTRA_UNREF(pthread_cond_t, param0));
+	free(param0);
+	return ret;
 }
 // --------
 
 ANDROID_ABI int PREFIX(pthread_cond_wait)(pthread_cond_t* param0,  pthread_mutex_t* param1)  {
-	return pthread_cond_wait(param0, MUTEXFIX(param1));
+	return pthread_cond_wait(EXTRA_UNREF(pthread_cond_t, param0), MUTEXFIX(param1));
 }
 // --------
 
-ANDROID_ABI pthread_t PREFIX(pthread_self)(void)  {
-	return pthread_self();
+typedef long android_pthread_t;
+
+ANDROID_ABI android_pthread_t PREFIX(pthread_self)(void)  {
+	SUS(pthread_self);
+	pthread_t *pNative = malloc(sizeof *pNative); // TODO leaks
+	*pNative = pthread_self();
+	return (android_pthread_t)pNative;
 }
 // --------
 
@@ -213,7 +229,7 @@ ANDROID_ABI int PREFIX(pthread_once)(pthread_once_t* param0,  void (*param1)(voi
 // --------
 
 ANDROID_ABI int PREFIX(pthread_mutex_init)(pthread_mutex_t* param0,  const pthread_mutexattr_t* param1)  {
-	pthread_mutex_t *mfix = malloc(sizeof(pthread_mutex_t));
+	pthread_mutex_t *mfix = malloc(sizeof(pthread_mutex_t)); // TODO gets leaked
 	
 	if (!mfix) {
 		return -1;
@@ -238,7 +254,7 @@ ANDROID_ABI int PREFIX(pthread_mutex_lock)(pthread_mutex_t* param0)  {
 // --------
 
 ANDROID_ABI int PREFIX(pthread_cond_broadcast)(pthread_cond_t* param0)  {
-	return pthread_cond_broadcast(param0);
+	return pthread_cond_broadcast(EXTRA_UNREF(pthread_cond_t, param0));
 }
 // --------
 

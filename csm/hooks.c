@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include <yiploader.h>
+#include <stdbool.h>
 
 #include "android.h"
 #include "asset_manager.h"
@@ -11,6 +12,7 @@ const char *cm_detours[] = {
 	"_Z11javaCommandRK8QiString",
 	"_Z15computeChecksumRK8QiStringPc",
 	"_Znwj7MemType",
+	"_ZN19QiAudioDeviceOpenSl10setEnabledEb",
 	NULL,
 };
 
@@ -49,4 +51,8 @@ void _Z15computeChecksumRK8QiStringPc(QiString *apk_path, char *buffer) {
 void *_Znwj7MemType(size_t size, int memtype) {
 	fprintf(stderr, "[CM] operator.new(0x%zx)\n", size);
 	return malloc(size);
+}
+
+void _ZN19QiAudioDeviceOpenSl10setEnabledEb(void *self, bool enable) {
+	return;
 }

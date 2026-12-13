@@ -190,6 +190,8 @@ enum {
     APP_CMD_DESTROY,
 };
 
+typedef void (*android_pthread_cleanup_func_t)(void*);
+
 #ifdef __cplusplus
 }
 #endif
