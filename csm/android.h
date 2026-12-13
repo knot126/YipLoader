@@ -66,11 +66,19 @@ typedef struct AAssetDir AAssetDir;
 struct AAsset;
 typedef struct AAsset AAsset;
 
+enum {
+    AASSET_MODE_UNKNOWN      = 0,
+    AASSET_MODE_RANDOM       = 1,
+    AASSET_MODE_STREAMING    = 2,
+    AASSET_MODE_BUFFER       = 3
+};
+
 struct AConfiguration;
 typedef struct AConfiguration AConfiguration;
 
 struct ALooper;
 typedef struct ALooper ALooper;
+typedef int (*ALooper_callbackFunc)(int fd, int events, void* data);
 
 struct ANativeActivityCallbacks;
 

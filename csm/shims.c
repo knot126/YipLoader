@@ -25,6 +25,7 @@
 #include <sys/mman.h>
 
 #include "android.h"
+#include "asset_manager.h"
 
 #define ANDROID_ABI __attribute__ ((sysv_abi))
 #define PREFIX(NAME) cm_shim_ ## NAME
@@ -1202,151 +1203,179 @@ ANDROID_ABI void PREFIX(glPolygonOffset)(GLfloat factor, GLfloat units) {
 }
 // --------
 
+#define UNKNOWN_FUNC(NAME) fprintf(stderr, "[CM] Stub called: " #NAME "()\n")
+
 ANDROID_ABI void PREFIX(AConfiguration_fromAssetManager)(AConfiguration* out, AAssetManager* am) {
 	// AConfiguration_fromAssetManager(out, am);
+	UNKNOWN_FUNC(AConfiguration_fromAssetManager);
 }
 // --------
 
 ANDROID_ABI void PREFIX(AConfiguration_delete)(AConfiguration* config) {
 	// AConfiguration_delete(config);
+	UNKNOWN_FUNC(AConfiguration_delete);
 }
 // --------
 
 ANDROID_ABI void PREFIX(AConfiguration_getCountry)(AConfiguration* config, char* outCountry) {
 	// AConfiguration_getCountry(config, outCountry);
+	UNKNOWN_FUNC(AConfiguration_getCountry);
 }
 // --------
 
 ANDROID_ABI void PREFIX(AConfiguration_getLanguage)(AConfiguration* config, char* outLanguage) {
 	// AConfiguration_getLanguage(config, outLanguage);
+	UNKNOWN_FUNC(AConfiguration_getLanguage);
 }
 // --------
 
 ANDROID_ABI AConfiguration* PREFIX(AConfiguration_new)() {
 	// return AConfiguration_new();
+	UNKNOWN_FUNC(AConfiguration_new);
 	return NULL;
 }
 // --------
 
 ANDROID_ABI void PREFIX(AInputQueue_detachLooper)(AInputQueue* queue) {
 	// AInputQueue_detachLooper(queue);
+	UNKNOWN_FUNC(AInputQueue_detachLooper);
 }
 // --------
 
 ANDROID_ABI int32_t PREFIX(AInputQueue_preDispatchEvent)(AInputQueue* queue, AInputEvent* event) {
 	// return AInputQueue_preDispatchEvent(queue, event);
+	UNKNOWN_FUNC(AInputQueue_preDispatchEvent);
 	return 0;
 }
 // --------
 
 ANDROID_ABI void PREFIX(AInputQueue_finishEvent)(AInputQueue* queue, AInputEvent* event, int handled) {
 	// AInputQueue_finishEvent(queue, event, handled);
+	UNKNOWN_FUNC(AInputQueue_finishEvent);
 }
 // --------
 
 ANDROID_ABI float PREFIX(AMotionEvent_getX)(const AInputEvent* motion_event, size_t pointer_index)  {
 	// return AMotionEvent_getX(motion_event, pointer_index);
+	UNKNOWN_FUNC(AMotionEvent_getX);
 	return 0;
 }
 // --------
 
 ANDROID_ABI int32_t PREFIX(AMotionEvent_getAction)(const AInputEvent* motion_event) {
 	// return AMotionEvent_getAction(motion_event);
+	UNKNOWN_FUNC(AMotionEvent_getAction);
 	return 0;
 }
 // --------
 
-typedef void *ALooper_callbackFunc;
 ANDROID_ABI void PREFIX(AInputQueue_attachLooper)(AInputQueue* queue, ALooper* looper, int ident, ALooper_callbackFunc callback, void* data) {
 	// AInputQueue_attachLooper(queue, looper, ident, callback, data);
+	UNKNOWN_FUNC(AInputQueue_attachLooper);
 }
 // --------
 
 ANDROID_ABI int32_t PREFIX(AInputQueue_getEvent)(AInputQueue* queue, AInputEvent** outEvent) {
 	// return AInputQueue_getEvent(queue, outEvent);
+	UNKNOWN_FUNC(AInputQueue_getEvent);
 	return 0;
 }
 // --------
 
 ANDROID_ABI int32_t PREFIX(AInputEvent_getType)(const AInputEvent* event) {
 	// return AInputEvent_getType(event);
+	UNKNOWN_FUNC(AInputEvent_getType);
 	return 0;
 }
 // --------
 
 ANDROID_ABI int32_t PREFIX(AMotionEvent_getPointerId)(const AInputEvent* motion_event, size_t pointer_index) {
 	// return AMotionEvent_getPointerId(motion_event, pointer_index);
+	UNKNOWN_FUNC(AMotionEvent_getPointerId);
 	return 0;
 }
 // --------
 
 ANDROID_ABI float PREFIX(AMotionEvent_getY)(const AInputEvent* motion_event, size_t pointer_index)  {
 	// return AMotionEvent_getY(motion_event, pointer_index);
+	UNKNOWN_FUNC(AMotionEvent_getY);
 	return 0;
 }
 // --------
 
 ANDROID_ABI int32_t PREFIX(AKeyEvent_getAction)(const AInputEvent* key_event) {
 	// return AKeyEvent_getAction(key_event);
+	UNKNOWN_FUNC(AKeyEvent_getAction);
 	return 0;
 }
 // --------
 
 ANDROID_ABI int32_t PREFIX(AInputEvent_getSource)(const AInputEvent* event) {
 	// return AInputEvent_getSource(event);
+	UNKNOWN_FUNC(AInputEvent_getSource);
 	return 0;
 }
 // --------
 
 ANDROID_ABI int32_t PREFIX(AKeyEvent_getKeyCode)(const AInputEvent* key_event) {
 	// return AKeyEvent_getKeyCode(key_event);
+	UNKNOWN_FUNC(AKeyEvent_getKeyCode);
 	return 0;
 }
 // --------
 
 ANDROID_ABI size_t PREFIX(AMotionEvent_getPointerCount)(const AInputEvent* motion_event) {
 	// return AMotionEvent_getPointerCount(motion_event);
+	UNKNOWN_FUNC(AMotionEvent_getPointerCount);
 	return 0;
 }
 // --------
 
 ANDROID_ABI int32_t PREFIX(ANativeWindow_setBuffersGeometry)(ANativeWindow* window, int32_t width, int32_t height, int32_t format) {
 	// return ANativeWindow_setBuffersGeometry(window, width, height, format);
+	UNKNOWN_FUNC(ANativeWindow_setBuffersGeometry);
 	return 0;
 }
 // --------
 
 ANDROID_ABI AAsset* PREFIX(AAssetManager_open)(AAssetManager* mgr, const char* filename, int mode) {
 	// return AAssetManager_open(mgr, filename, mode);
-	return NULL;
+	UNKNOWN_FUNC(AAssetManager_open);
+	return (AAsset *) CMAssetManager_open((CMAssetManager *) mgr, filename, mode);
 }
 // --------
 
 ANDROID_ABI void PREFIX(AAsset_close)(AAsset* asset) {
 	// AAsset_close(asset);
+	UNKNOWN_FUNC(AAsset_close);
+	CMAsset_close((CMAsset *) asset);
 }
 // --------
 
 ANDROID_ABI int PREFIX(AAsset_openFileDescriptor)(AAsset* asset, off_t* outStart, off_t* outLength) {
 	// return AAsset_openFileDescriptor(asset, outStart, outLength);
-	return -1;
+	UNKNOWN_FUNC(AAsset_openFileDescriptor);
+	return CMAsset_openFileDescriptor((CMAsset *) asset, outStart, outLength);
 }
 // --------
 
 ANDROID_ABI ALooper* PREFIX(ALooper_prepare)(int opts) {
 	// return ALooper_prepare(opts);
+	UNKNOWN_FUNC(ALooper_prepare);
 	return NULL;
 }
 // --------
 
 ANDROID_ABI int PREFIX(ALooper_pollAll)(int timeoutMillis, int* outFd, int* outEvents, void** outData) {
 	// return ALooper_pollAll(timeoutMillis, outFd, outEvents, outData);
+	UNKNOWN_FUNC(ALooper_pollAll);
 	return -1;
 }
 // --------
 
 ANDROID_ABI int PREFIX(ALooper_addFd)(ALooper* looper, int fd, int ident, int events, ALooper_callbackFunc callback, void* data) {
 	// return ALooper_addFd(looper, fd, ident, events, callback, data);
+	UNKNOWN_FUNC(ALooper_addFd);
 	return 0;
 }
 // --------

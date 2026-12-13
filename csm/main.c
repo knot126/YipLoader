@@ -2,9 +2,8 @@
 #include <dlfcn.h>
 #include <yiploader.h>
 
+#include "asset_manager.h"
 #include "android.h"
-
-#include "QiString.h"
 
 void *cm_library_open(struct Leaf *self, const char *name) {
 	fprintf(stderr, "CSM Library: %s\n", name);
@@ -39,27 +38,25 @@ void cm_library_close(struct Leaf *self, void *handle) {
 	return;
 }
 
-void cm_init(struct android_app *self) {
+void cm_init(struct android_app *self, const char *basePath) {
 	fprintf(stderr, "[CM] struct android_app=<%p>\n", self);
 	memset(self, 0, sizeof *self);
+	
+	ANativeActivity *activity = malloc(sizeof *activity);
+	
+	if (!activity) {
+		fprintf(stderr, "[CM] Allocation error for ANativeActivity\n");
+	}
+	
+	memset(self, 0, sizeof *activity);
+	self->activity = activity;
+	
+	gAssetManager = CMAssetManager_create(basePath);
+	
+	if (!gAssetManager) {
+		fprintf(stderr, "[CM] Init error for asset manager\n");
+	}
+	
+	activity->assetManager = (AAssetManager *) gAssetManager;
 }
 
-const char *cm_detours[] = {
-	"_Z8javaInitP11android_app",
-	"_Z11javaCommandRK8QiString",
-	"_Z15computeChecksumRK8QiStringPc",
-	NULL,
-};
-
-int _Z8javaInitP11android_app(struct android_app *self) {
-	return 1;
-}
-
-QiString _Z11javaCommandRK8QiString(QiString *command) {
-	QiString string = {};
-	return string;
-}
-
-void _Z15computeChecksumRK8QiStringPc(QiString *apk_path, char *buffer) {
-	return;
-}

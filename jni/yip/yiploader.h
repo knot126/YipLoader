@@ -94,7 +94,7 @@ typedef enum YipMemoryRegion {
  * Init, tick and destroy mod function types
  */
 typedef void (*YipModConstructor)(void);
-typedef void (*YipCsmInitFunc)(struct android_app *);
+typedef void (*YipCsmInitFunc)(struct android_app *app, const char *basePath);
 
 // Utilities for mods (symbol lookup, getting current game, etc.)
 void *YipLookupSymbol(const char *symbol);

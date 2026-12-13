@@ -149,7 +149,7 @@ const char *YipLoader_LoadCompatibilityModule(void) {
 	YipCsmInitFunc cm_init = dlsym(gCompatibilityModuleHandle, "cm_init");
 	
 	if (cm_init) {
-		cm_init(gApp);
+		cm_init(gApp, gBasePath);
 	}
 	
 	return NULL;
