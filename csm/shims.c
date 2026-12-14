@@ -32,13 +32,25 @@
 
 #define PREFIX(NAME) cm_shim_ ## NAME
 
-#define MUTEXFIX(p) get_real_mutex(p)
-
+// Use this when it is unknown if a function is fully working
 #define UNKNOWN_FUNC(NAME) fprintf(stderr, "[CM] Stub called: " #NAME "()\n")
-#define SUS(NAME) fprintf(stderr, "[CM] Sus function called: " #NAME "()\n")
 
+// Use this when a function is suspected to be broken in some way
+#define SUS(NAME) fprintf(stderr, "[CM] Possibly broken function called: " #NAME "()\n")
+
+// Helper macro for creating structures that replace opaque android strctures
+// with a custom structure. This is useful when a structure is passed in that
+// has opaque members but not opaque size, such as with pthreads. It
+// automatically makes sure that the structure will fit.
+#define COMPAT_STRUCTURE(NATIVE_NAME, MEMBERS) typedef struct cm_ ## NATIVE_NAME MEMBERS cm_ ## NATIVE_NAME;\
+_Static_assert(sizeof(cm_ ## NATIVE_NAME) <= sizeof(android_ ## NATIVE_NAME), "Compatiblity layer structure for " #NATIVE_NAME " is too big!");
+
+// DEPRECATED
+#define MUTEXFIX(p) get_real_mutex(p)
 #define EXTRA_UNREF(T, NAME) ( *(T **)(NAME) )
 
+// For basically any function like printf() or scanf(), you can use this to do
+// the shim implementation.
 #define PRINTF_LIKE_VARARG_WRAPPER(VFUNC, LASTPRM, ...) { \
 	va_list args; \
 	va_start(args, LASTPRM); \
@@ -47,35 +59,85 @@
 	return retval; \
 }
 
-pthread_mutex_t *get_real_mutex(pthread_mutex_t *__fake) {
-	pthread_mutex_t **fake = (pthread_mutex_t **) __fake;
-	pthread_mutex_t *real = *fake;
+// pthread is a bitch
+#define ASSERT_PTHREAD_TYPE_SIZE(STRUCT) _Static_assert(sizeof(STRUCT) <= sizeof(android_ ## STRUCT), "pthread type " #STRUCT " is larger on native!!")
+
+//#if !defined(__LP64__) && !defined(_WIN32)
+// #define NEED_PTHREAD_COMPAT 1
+
+COMPAT_STRUCTURE(pthread_mutex_t, {
+	union {
+		pthread_mutex_t *mutex;
+		int value;
+	};
+})
+
+COMPAT_STRUCTURE(pthread_cond_t, {
+	pthread_cond_t *cond;
+})
+
+COMPAT_STRUCTURE(pthread_attr_t, {
+	pthread_attr_t *attr;
+})
+
+COMPAT_STRUCTURE(sem_t, {
+	sem_t *sem;
+})
+
+// COMPAT_STRUCTURE(pthread_rwlock_t, {
+// 	pthread_rwlock_t *rwlock;
+// })
+
+// COMPAT_STRUCTURE(pthread_rwlockattr_t, {
+// 	pthread_rwlockattr_t *rwlockattr;
+// })
+/*#else
+ASSERT_PTHREAD_TYPE_SIZE(pthread_mutex_t);
+ASSERT_PTHREAD_TYPE_SIZE(pthread_cond_t);
+ASSERT_PTHREAD_TYPE_SIZE(pthread_attr_t);
+ASSERT_PTHREAD_TYPE_SIZE(pthread_rwlock_t);
+ASSERT_PTHREAD_TYPE_SIZE(pthread_rwlockattr_t);*/
+//#endif
+
+ASSERT_PTHREAD_TYPE_SIZE(pthread_mutexattr_t);
+ASSERT_PTHREAD_TYPE_SIZE(pthread_condattr_t);
+ASSERT_PTHREAD_TYPE_SIZE(pthread_key_t);
+ASSERT_PTHREAD_TYPE_SIZE(pthread_t);
+ASSERT_PTHREAD_TYPE_SIZE(pthread_once_t);
+
+pthread_mutex_t *cm_get_mutex(cm_pthread_mutex_t *param) {
+	/**
+	 * Get the real value of a mutex. Because mutexes can and are "initialised"
+	 * statically, we need special logic to handle them.
+	 */
 	
-	switch ((size_t) real) {
+	pthread_mutex_t *mutex = param->mutex;
+	
+	switch (param->value) {
 		case ANDROID_PTHREAD_MUTEX_INIT_VALUE: {
 			fprintf(stderr, "[CM] Init static mutex\n");
-			real = malloc(sizeof *real);
-			*real = (pthread_mutex_t) PTHREAD_MUTEX_INITIALIZER;
-			*fake = real;
+			mutex = malloc(sizeof *mutex);
+			*mutex = (pthread_mutex_t) PTHREAD_MUTEX_INITIALIZER;
+			param->mutex = mutex;
 			break;
 		}
 		case ANDROID_PTHREAD_RECURSIVE_MUTEX_INIT_VALUE: {
 			fprintf(stderr, "[CM] Init static recursive mutex\n");
-			real = malloc(sizeof *real);
-			*real = (pthread_mutex_t) PTHREAD_RECURSIVE_MUTEX_INITIALIZER_NP;
-			*fake = real;
+			mutex = malloc(sizeof *mutex);
+			*mutex = (pthread_mutex_t) PTHREAD_RECURSIVE_MUTEX_INITIALIZER_NP;
+			param->mutex = mutex;
 			break;
 		}
 		case ANDROID_PTHREAD_ERRORCHECK_MUTEX_INIT_VALUE: {
 			fprintf(stderr, "[CM] Init static errorcheck mutex\n");
-			real = malloc(sizeof *real);
-			*real = (pthread_mutex_t) PTHREAD_ERRORCHECK_MUTEX_INITIALIZER_NP;
-			*fake = real;
+			mutex = malloc(sizeof *mutex);
+			*mutex = (pthread_mutex_t) PTHREAD_ERRORCHECK_MUTEX_INITIALIZER_NP;
+			param->mutex = mutex;
 			break;
 		}
 	}
 	
-	return real;
+	return mutex;
 }
 
 ANDROID_ABI int PREFIX(closedir)(DIR* param0) {
@@ -93,31 +155,30 @@ ANDROID_ABI struct dirent* PREFIX(readdir)(DIR* param0) {
 }
 // --------
 
-ANDROID_ABI int PREFIX(sem_wait)(sem_t * param0) {
+ANDROID_ABI int PREFIX(sem_wait)(cm_sem_t * param0) {
 	SUS(sem_wait);
-	return sem_wait(EXTRA_UNREF(sem_t, param0));
+	return sem_wait(param0->sem);
 }
 // --------
 
-ANDROID_ABI int PREFIX(sem_post)(sem_t * param0) {
+ANDROID_ABI int PREFIX(sem_post)(cm_sem_t * param0) {
 	SUS(sem_post);
-	return sem_post(EXTRA_UNREF(sem_t, param0));
+	return sem_post(param0->sem);
 }
 // --------
 
-ANDROID_ABI int PREFIX(sem_destroy)(sem_t * param0) {
+ANDROID_ABI int PREFIX(sem_destroy)(cm_sem_t * param0) {
 	SUS(sem_destroy);
-	int ret = sem_destroy(EXTRA_UNREF(sem_t, param0));
-	free(param0);
+	int ret = sem_destroy(param0->sem);
+	free(param0->sem);
 	return ret;
 }
 // --------
 
-ANDROID_ABI int PREFIX(sem_init)(sem_t *sem, int pshared, unsigned int value) {
+ANDROID_ABI int PREFIX(sem_init)(cm_sem_t *sem, int pshared, unsigned int value) {
 	SUS(sem_init);
-	sem_t *pSem = malloc(sizeof *sem);
-	int ret = sem_init(pSem, pshared, value);
-	*(sem_t **) sem = pSem;
+	sem->sem = malloc(sizeof *sem->sem);
+	int ret = sem_init(sem->sem, pshared, value);
 	return ret;
 }
 // --------
@@ -162,16 +223,17 @@ ANDROID_ABI char* PREFIX(setlocale)(int param0,  const char* param1) {
 }
 // --------
 
-ANDROID_ABI int PREFIX(pthread_mutex_unlock)(pthread_mutex_t* param0)  {
-	// SUS(pthread_mutex_unlock);
-	return pthread_mutex_unlock(MUTEXFIX(param0));
+ANDROID_ABI int PREFIX(pthread_mutex_unlock)(cm_pthread_mutex_t* param0)  {
+	return pthread_mutex_unlock(cm_get_mutex(param0));
 }
 // --------
 
-ANDROID_ABI int PREFIX(pthread_cond_init)(pthread_cond_t* param0,  const pthread_condattr_t* param1)  {
-	pthread_cond_t *p = malloc(sizeof *p);
-	int ret = pthread_cond_init(p, param1); // TODO is condattr actually getting a good value
-	*(pthread_cond_t **) param0 = p;
+ANDROID_ABI int PREFIX(pthread_cond_init)(cm_pthread_cond_t* param0,  const pthread_condattr_t* param1)  {
+	if (param1) SUS(pthread_cond_init);
+	
+	param0->cond = malloc(sizeof *param0->cond);
+	int ret = pthread_cond_init(param0->cond, param1); // TODO: Make sure pthread_condattr_t is okay
+	
 	return ret;
 }
 // --------
@@ -190,9 +252,7 @@ ANDROID_ABI int PREFIX(pthread_setspecific)(pthread_key_t param0,  const void* p
 
 ANDROID_ABI int PREFIX(pthread_mutexattr_init)(pthread_mutexattr_t* param0)  {
 	SUS(pthread_mutexattr_init);
-	pthread_mutexattr_t *attr = malloc(sizeof *attr); // TODO gets leaked
-	int ret = pthread_mutexattr_init(attr);
-	*(pthread_mutexattr_t **) param0 = attr;
+	int ret = pthread_mutexattr_init(param0);
 	return ret;
 }
 // --------
@@ -205,11 +265,11 @@ ANDROID_ABI void PREFIX(__pthread_cleanup_pop)(void* param0,  int param1) {
 
 // --------
 
-ANDROID_ABI int PREFIX(pthread_attr_init)(pthread_attr_t* param0)  {
+ANDROID_ABI int PREFIX(pthread_attr_init)(cm_pthread_attr_t* param0)  {
 	SUS(pthread_attr_init);
-	pthread_attr_t* attr = malloc(sizeof *attr); // TODO gets leaked
-	int ret = pthread_attr_init(attr);
-	*(pthread_attr_t **) param0 = attr;
+	
+	param0->attr = malloc(sizeof *param0->attr); // TODO gets leaked
+	int ret = pthread_attr_init(param0->attr);
 	return ret;
 }
 // --------
@@ -220,23 +280,22 @@ ANDROID_ABI int PREFIX(pthread_key_delete)(pthread_key_t param0) {
 }
 // --------
 
-ANDROID_ABI int PREFIX(pthread_attr_setstacksize)(pthread_attr_t* param0,  size_t stack_size)  {
+ANDROID_ABI int PREFIX(pthread_attr_setstacksize)(cm_pthread_attr_t* param0,  size_t stack_size)  {
 	SUS(pthread_attr_setstacksize);
-	return pthread_attr_setstacksize(EXTRA_UNREF(pthread_attr_t, param0), stack_size);
+	return pthread_attr_setstacksize(param0->attr, stack_size);
 }
 // --------
 
-ANDROID_ABI int PREFIX(pthread_attr_setdetachstate)(pthread_attr_t* param0,  int param1)  {
+ANDROID_ABI int PREFIX(pthread_attr_setdetachstate)(cm_pthread_attr_t* param0,  int param1)  {
 	SUS(pthread_attr_setdetachstate);
-	return pthread_attr_setdetachstate(EXTRA_UNREF(pthread_attr_t, param0), param1);
+	return pthread_attr_setdetachstate(param0->attr, param1);
 }
 // --------
 
-ANDROID_ABI int PREFIX(pthread_create)(pthread_t* param0,  pthread_attr_t const* param1,  void *(*param2)(void*),  void* param3)  {
+ANDROID_ABI int PREFIX(pthread_create)(pthread_t* param0, cm_pthread_attr_t const* param1,  void *(*param2)(void*),  void* param3)  {
 	SUS(pthread_create);
-	pthread_t *pthread = malloc(sizeof *pthread); // TODO gets leaked
-	int ret = pthread_create(pthread, EXTRA_UNREF(pthread_attr_t, param1), param2, param3);
-	*(pthread_t **) param0 = pthread;
+	
+	int ret = pthread_create(param0, param1->attr, param2, param3);
 	return ret;
 }
 // --------
@@ -257,81 +316,70 @@ ANDROID_ABI void PREFIX(__pthread_cleanup_push)(void* pthread_cleanup_struct,  a
 
 // --------
 
-ANDROID_ABI int PREFIX(pthread_cond_destroy)(pthread_cond_t* param0)  {
+ANDROID_ABI int PREFIX(pthread_cond_destroy)(cm_pthread_cond_t* param0)  {
 	SUS(pthread_cond_destroy);
-	int ret = pthread_cond_destroy(EXTRA_UNREF(pthread_cond_t, param0));
-	free(param0);
+	int ret = pthread_cond_destroy(param0->cond);
+	free(param0->cond);
 	return ret;
 }
 // --------
 
-ANDROID_ABI int PREFIX(pthread_cond_wait)(pthread_cond_t* param0,  pthread_mutex_t* param1)  {
+ANDROID_ABI int PREFIX(pthread_cond_wait)(cm_pthread_cond_t* param0, cm_pthread_mutex_t* param1)  {
 	// SUS(pthread_cond_wait);
-	return pthread_cond_wait(EXTRA_UNREF(pthread_cond_t, param0), *(pthread_mutex_t **)(param1));
+	return pthread_cond_wait(param0->cond, cm_get_mutex(param1));
 }
 // --------
 
 typedef long android_pthread_t;
 
 ANDROID_ABI android_pthread_t PREFIX(pthread_self)(void)  {
-	SUS(pthread_self);
-	pthread_t *pNative = malloc(sizeof *pNative); // TODO leaks
-	*pNative = pthread_self();
-	return (android_pthread_t)pNative;
+	return (android_pthread_t) pthread_self();
 }
 // --------
 
-ANDROID_ABI int PREFIX(pthread_mutex_destroy)(pthread_mutex_t* param0)  {
+ANDROID_ABI int PREFIX(pthread_mutex_destroy)(cm_pthread_mutex_t* param0)  {
 	SUS(pthread_mutex_destroy);
-	int ret = pthread_mutex_destroy(*(pthread_mutex_t **) param0);
-	// free(param0); - FIXME: This crashes. Why!?
+	int ret = pthread_mutex_destroy(cm_get_mutex(param0));
+	free(param0->mutex);
 	return ret;
 }
 // --------
 
-ANDROID_ABI int PREFIX(pthread_once)(pthread_once_t* param0,  void (*param1)(void))  {
+ANDROID_ABI int PREFIX(pthread_once)(pthread_once_t* param0,  void (*param1)(void) ANDROID_ABI)  {
 	SUS(pthread_once);
 	return pthread_once(param0, param1);
 }
 // --------
 
-ANDROID_ABI int PREFIX(pthread_mutex_init)(pthread_mutex_t* param0,  const pthread_mutexattr_t* param1)  {
+ANDROID_ABI int PREFIX(pthread_mutex_init)(cm_pthread_mutex_t* param0,  const pthread_mutexattr_t* param1)  {
 	SUS(pthread_mutex_init);
-	pthread_mutex_t *mfix = malloc(sizeof(pthread_mutex_t)); // TODO gets leaked
-	
-	if (!mfix) {
-		return -1;
-	}
-	
-	int ret = pthread_mutex_init(mfix, param1 ? EXTRA_UNREF(pthread_mutexattr_t, param1) : NULL);
-	
-	*((pthread_mutex_t **) param0) = mfix;
-	
+	param0->mutex = malloc(sizeof *param0->mutex);
+	int ret = pthread_mutex_init(param0->mutex, param1);
 	return ret;
 }
 // --------
 
 ANDROID_ABI int PREFIX(pthread_mutexattr_settype)(pthread_mutexattr_t* param0,  int param1)  {
 	SUS(pthread_mutexattr_settype);
-	return pthread_mutexattr_settype(EXTRA_UNREF(pthread_mutexattr_t, param0), param1);
+	return pthread_mutexattr_settype(param0, param1);
 }
 // --------
 
-ANDROID_ABI int PREFIX(pthread_mutex_lock)(pthread_mutex_t* param0)  {
+ANDROID_ABI int PREFIX(pthread_mutex_lock)(cm_pthread_mutex_t* param0)  {
 	// SUS(pthread_mutex_lock);
-	return pthread_mutex_lock(MUTEXFIX(param0));
+	return pthread_mutex_lock(cm_get_mutex(param0));
 }
 // --------
 
-ANDROID_ABI int PREFIX(pthread_cond_broadcast)(pthread_cond_t* param0)  {
+ANDROID_ABI int PREFIX(pthread_cond_broadcast)(cm_pthread_cond_t* param0)  {
 	// SUS(pthread_cond_broadcast);
-	return pthread_cond_broadcast(EXTRA_UNREF(pthread_cond_t, param0));
+	return pthread_cond_broadcast(param0->cond);
 }
 // --------
 
-ANDROID_ABI int PREFIX(pthread_mutex_trylock)(pthread_mutex_t* param0)  {
+ANDROID_ABI int PREFIX(pthread_mutex_trylock)(cm_pthread_mutex_t* param0)  {
 	SUS(pthread_mutex_trylock);
-	return pthread_mutex_trylock(MUTEXFIX(param0));
+	return pthread_mutex_trylock(param0->mutex);
 }
 // --------
 

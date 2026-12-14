@@ -114,4 +114,11 @@ typedef volatile int android_pthread_once_t;
 #define ANDROID_PTHREAD_SCOPE_SYSTEM     0
 #define ANDROID_PTHREAD_SCOPE_PROCESS    1
 
+typedef struct {
+	volatile unsigned int count;
+	#ifdef __LP64__
+	int __reserved[3];
+	#endif
+} android_sem_t;
+
 #endif
