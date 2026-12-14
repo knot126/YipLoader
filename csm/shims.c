@@ -1521,6 +1521,11 @@ void cm_process_mouse_position(GLFWwindow *window, double x, double y) {
 	}
 }
 
+void cm_process_window_size_change(GLFWwindow *window, int x, int y) {
+	gApp->onAppCmd(gApp, APP_CMD_TERM_WINDOW);
+	gApp->onAppCmd(gApp, APP_CMD_INIT_WINDOW);
+}
+
 ANDROID_ABI int PREFIX(ALooper_pollAll)(int timeoutMillis, int* outFd, int* outEvents, void** outData) {
 	// return ALooper_pollAll(timeoutMillis, outFd, outEvents, outData);
 	// UNKNOWN_FUNC(ALooper_pollAll);
@@ -1531,9 +1536,11 @@ ANDROID_ABI int PREFIX(ALooper_pollAll)(int timeoutMillis, int* outFd, int* outE
 		glfwWindowHint(GLFW_CLIENT_API, GLFW_OPENGL_ES_API);
 		glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 2);
 		glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 0);
+		glfwWindowHint(GLFW_RESIZABLE, 0);
 		window = glfwCreateWindow(1280, 720, "Smash Hit", NULL, NULL);
 		glfwSetMouseButtonCallback(window, cm_process_mouse_button);
 		glfwSetCursorPosCallback(window, cm_process_mouse_position);
+		glfwSetWindowSizeCallback(window, cm_process_window_size_change);
 		gApp->window = (ANativeWindow *) window;
 		gApp->onAppCmd(gApp, APP_CMD_INIT_WINDOW);
 		firstTime = 0;

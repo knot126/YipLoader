@@ -21,6 +21,8 @@ const char *cm_detours[] = {
 	"_Znwj7MemType",
 	"_ZN19QiAudioDeviceOpenSl10setEnabledEb",
 	"_ZN23QiAudioDeviceOpenSlImpl6attachEP7QiAudio",
+	"_ZN6Player7decryptEPci",
+	"_ZN6Player7encryptEPci",
 	NULL,
 };
 
@@ -133,4 +135,14 @@ ANDROID_ABI void _ZN19QiAudioDeviceOpenSl10setEnabledEb(QiAudioDeviceOpenSl *sel
 	}
 }
 
-
+// FIXME (maybe)
+// Clearing the quick save does not encrypt the quick save due to a bug. This
+// technically makes it a corrupt quick save.
+// Normally, this is fine, but for us it seems to be problematic and I'm unsure
+// why exactly. Maybe the xml parser is trying to throw an exception? (We don't
+// support exceptions.)
+// This is sort of moot anyway since I want to ship with save encryption
+// disabled, I think it makes no sense for an open and moddable game to do that,
+// but if it's related to an underlying bug I'd obviously like to fix that.
+ANDROID_ABI void _ZN6Player7decryptEPci() {}
+ANDROID_ABI void _ZN6Player7encryptEPci() {}
