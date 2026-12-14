@@ -14,3 +14,8 @@ Android. This leads to profound memory corruption if not handled carefully.
 - Some structures that are meant to be opaque are also defined here for our
   own use, though they should probably be moved out since they're meant to be
   opaque in the first place.
+- EGL is special in that we don't actually use it (it's only here as a stub)
+  and it's a big library, so we just always include the android `egl.h` and
+  `eglplatform.h`; these depend on `khrplatform.h` which has the potential to
+  be in conflict with the version used for OpenGL loading, so we have chosen to
+  require that GLAD's `khrplatform.h` is included before any of the EGL headers.

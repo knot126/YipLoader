@@ -8,8 +8,6 @@
 #include <dlfcn.h>
 #include <netdb.h>
 #include <stdio.h>
-// #include <GLES2/gl2.h>
-#include <EGL/egl.h>
 #include <dirent.h>
 #include <setjmp.h>
 #include <sys/types.h>
@@ -26,6 +24,7 @@
 #include <fcntl.h>
 
 #include "window.h"
+#include "android/egl.h"
 
 #include "android/android.h"
 #include "asset_manager.h"
