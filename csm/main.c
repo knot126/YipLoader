@@ -6,8 +6,8 @@
 #include <ctype.h>
 #include <unistd.h>
 
+#include "android/android.h"
 #include "asset_manager.h"
-#include "android.h"
 
 struct android_app *gApp;
 

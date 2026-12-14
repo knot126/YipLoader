@@ -2,11 +2,16 @@
 #include <yiploader.h>
 #include <stdbool.h>
 
-#include "android.h"
+#include "android/android.h"
 #include "asset_manager.h"
 
+#define MA_NO_CUSTOM
+#define MA_NO_DECODING
+#define MA_NO_ENCODING
+#define MA_NO_ENGINE
+#define MA_NO_GENERATION
 #define MINIAUDIO_IMPLEMENTATION
-#include "miniaudio.h"
+#include "vendor/miniaudio.h"
 
 #define AUDIO_FORMAT ma_format_s16
 #define AUDIO_NUM_CHANNELS 2

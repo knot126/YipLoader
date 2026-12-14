@@ -1,47 +1,17 @@
-
-#ifndef CM_ANDROID_H
-#define CM_ANDROID_H
+#ifndef CM_MISC_H
+#define CM_MISC_H
 
 #include <poll.h>
 #include <pthread.h>
 #include <sched.h>
 #include <stdint.h>
 
-#define ANDROID_ABI __attribute__ ((sysv_abi))
-
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-typedef uint8_t         jboolean;
-typedef int8_t          jbyte;
-typedef uint16_t        jchar;
-typedef int16_t         jshort;
-typedef int32_t         jint;
-typedef int64_t         jlong;
-typedef float           jfloat;
-typedef double          jdouble;
-typedef void*           jobject;
-typedef jobject         jclass;
-typedef jobject         jstring;
-typedef jobject         jarray;
-typedef jarray          jobjectArray;
-typedef jarray          jbooleanArray;
-typedef jarray          jbyteArray;
-typedef jarray          jcharArray;
-typedef jarray          jshortArray;
-typedef jarray          jintArray;
-typedef jarray          jlongArray;
-typedef jarray          jfloatArray;
-typedef jarray          jdoubleArray;
-typedef jobject         jthrowable;
-typedef jobject         jweak;
-
-struct JavaVM;
-typedef struct JavaVM JavaVM;
-
-struct JNIEnv;
-typedef struct JNIEnv JNIEnv;
+#include "abi.h"
+#include "jni.h"
 
 struct AInputEvent;
 typedef struct AInputEvent {
@@ -125,7 +95,7 @@ typedef struct AConfiguration AConfiguration;
 
 struct ALooper;
 typedef struct ALooper ALooper;
-typedef int (*ALooper_callbackFunc)(int fd, int events, void* data);
+typedef int (*ALooper_callbackFunc)(int fd, int events, void* data) ANDROID_ABI;
 
 enum {
     ALOOPER_POLL_WAKE = -1,
@@ -236,12 +206,6 @@ enum {
     APP_CMD_STOP,
     APP_CMD_DESTROY,
 };
-
-typedef void (*android_pthread_cleanup_func_t)(void*);
-
-#define  APTHREAD_MUTEX_INIT_VALUE            0
-#define  APTHREAD_RECURSIVE_MUTEX_INIT_VALUE  0x4000
-#define  APTHREAD_ERRORCHECK_MUTEX_INIT_VALUE 0x8000
 
 #ifdef __cplusplus
 }

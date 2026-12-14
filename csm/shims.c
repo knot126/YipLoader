@@ -27,7 +27,7 @@
 
 #include <GLFW/glfw3.h>
 
-#include "android.h"
+#include "android/android.h"
 #include "asset_manager.h"
 
 #define PREFIX(NAME) cm_shim_ ## NAME
@@ -52,21 +52,21 @@ pthread_mutex_t *get_real_mutex(pthread_mutex_t *__fake) {
 	pthread_mutex_t *real = *fake;
 	
 	switch ((size_t) real) {
-		case APTHREAD_MUTEX_INIT_VALUE: {
+		case ANDROID_PTHREAD_MUTEX_INIT_VALUE: {
 			fprintf(stderr, "[CM] Init static mutex\n");
 			real = malloc(sizeof *real);
 			*real = (pthread_mutex_t) PTHREAD_MUTEX_INITIALIZER;
 			*fake = real;
 			break;
 		}
-		case APTHREAD_RECURSIVE_MUTEX_INIT_VALUE: {
+		case ANDROID_PTHREAD_RECURSIVE_MUTEX_INIT_VALUE: {
 			fprintf(stderr, "[CM] Init static recursive mutex\n");
 			real = malloc(sizeof *real);
 			*real = (pthread_mutex_t) PTHREAD_RECURSIVE_MUTEX_INITIALIZER_NP;
 			*fake = real;
 			break;
 		}
-		case APTHREAD_ERRORCHECK_MUTEX_INIT_VALUE: {
+		case ANDROID_PTHREAD_ERRORCHECK_MUTEX_INIT_VALUE: {
 			fprintf(stderr, "[CM] Init static errorcheck mutex\n");
 			real = malloc(sizeof *real);
 			*real = (pthread_mutex_t) PTHREAD_ERRORCHECK_MUTEX_INITIALIZER_NP;
