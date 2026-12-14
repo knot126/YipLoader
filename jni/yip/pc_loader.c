@@ -163,17 +163,39 @@ const char *YipLoader_InstallCompatibilityHooks(void) {
 	
 	const char * const *cm_detours = dlsym(gCompatibilityModuleHandle, "cm_detours");
 	
-	if (!cm_detours) {
+	if (cm_detours) {
+		for (size_t i = 0; cm_detours[i] != NULL; i++) {
+			void *func = dlsym(gCompatibilityModuleHandle, cm_detours[i]);
+			
+			if (func) {
+				if (!YipHookFunction(cm_detours[i], func, true)) {
+					LogE("Failed to hook %s", cm_detours[i]);
+				}
+			}
+		}
+	}
+	else {
 		LogW("No compatibility detours are present");
-		return NULL;
 	}
 	
-	for (size_t i = 0; cm_detours[i] != NULL; i++) {
-		void *func = dlsym(gCompatibilityModuleHandle, cm_detours[i]);
-		
-		if (func) {
-			if (!YipHookFunction(cm_detours[i], func, true)) {
-				LogE("Failed to hook %s", cm_detours[i]);
+	const char * const *cm_pointers = dlsym(gCompatibilityModuleHandle, "cm_pointers");
+	
+	if (cm_pointers) {
+		for (size_t i = 0; cm_pointers[i] != NULL; i++) {
+			void **ptr = dlsym(gCompatibilityModuleHandle, cm_pointers[i]);
+			
+			if (ptr) {
+				void *symbol = YipLookupSymbol(cm_pointers[i]);
+				
+				if (!symbol) {
+					LogE("Pointer for %s cannot be filled: symbol not found in game", cm_pointers[i]);
+				}
+				else {
+					*ptr = symbol;
+				}
+			}
+			else {
+				LogE("Pointer for %s cannot be filled: pointer not present in module", cm_pointers[i]);
 			}
 		}
 	}

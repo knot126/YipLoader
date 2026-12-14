@@ -5,6 +5,13 @@
 #include "android.h"
 #include "asset_manager.h"
 
+#define MINIAUDIO_IMPLEMENTATION
+#include "miniaudio.h"
+
+#define AUDIO_FORMAT ma_format_s16
+#define AUDIO_NUM_CHANNELS 2
+#define AUDIO_SAMPLE_RATE 44100
+
 #include "QiString.h"
 
 const char *cm_detours[] = {
@@ -13,8 +20,16 @@ const char *cm_detours[] = {
 	"_Z15computeChecksumRK8QiStringPc",
 	"_Znwj7MemType",
 	"_ZN19QiAudioDeviceOpenSl10setEnabledEb",
+	"_ZN23QiAudioDeviceOpenSlImpl6attachEP7QiAudio",
 	NULL,
 };
+
+const char *cm_pointers[] = {
+	"_ZN7QiAudio10fillBufferEPsi",
+	NULL,
+};
+
+void (*_ZN7QiAudio10fillBufferEPsi)(void *audio, short *buffer, size_t size);
 
 int _Z8javaInitP11android_app(struct android_app *self) {
 	return 1;
@@ -53,6 +68,69 @@ void *_Znwj7MemType(size_t size, int memtype) {
 	return malloc(size);
 }
 
-void _ZN19QiAudioDeviceOpenSl10setEnabledEb(void *self, bool enable) {
-	return;
+typedef struct MinAudioImpl {
+	void *audio;
+	void *mutex;
+	ma_device_config config;
+	ma_device device;
+} MinAudioImpl;
+
+_Static_assert(sizeof(MinAudioImpl) <= 0x2024, "MinAudioImpl MUST be less than 0x2024 bytes");
+
+typedef struct QiAudioDeviceOpenSl {
+	void *__vtable;
+	MinAudioImpl *impl;
+	void *audio;
+} QiAudioDeviceOpenSl;
+
+void cm_audio_callback(ma_device* pDevice, void* pOutput, const void* pInput, ma_uint32 frameCount) {
+	// fprintf(stderr, "cm_audio_callback()\n");
+	const size_t numBytes = 2 * sizeof(short) * frameCount;
+	void *audio = ((MinAudioImpl *) pDevice->pUserData)->audio;
+	_ZN7QiAudio10fillBufferEPsi(audio, pOutput, numBytes);
 }
+
+void cm_audio_attach(MinAudioImpl *self, void *audio) {
+	ma_result error;
+	
+	self->audio = audio;
+	
+	self->config = ma_device_config_init(ma_device_type_playback);
+	self->config.playback.format = AUDIO_FORMAT;
+	self->config.playback.channels = AUDIO_NUM_CHANNELS;
+	self->config.sampleRate = AUDIO_SAMPLE_RATE;
+	self->config.dataCallback = cm_audio_callback;
+	self->config.pUserData = self;
+	
+	if ((error = ma_device_init(NULL, &self->config, &self->device)) != MA_SUCCESS) {
+		fprintf(stderr, "[MinAudioImpl] ma_device_init() failed (error %d)\n", error);
+		return;
+	}
+	
+	if ((error = ma_device_start(&self->device)) != MA_SUCCESS) {
+		fprintf(stderr, "[MinAudioImpl] ma_device_start() failed (error %d)\n", error);
+		ma_device_uninit(&self->device);
+	}
+	
+	fprintf(stderr, "[MinAudioImpl] device.playback.name=%s\n", self->device.playback.name);
+}
+
+void cm_audio_detach(MinAudioImpl *self) {
+	ma_device_uninit(&self->device);
+	self->audio = NULL;
+}
+
+void _ZN19QiAudioDeviceOpenSl10setEnabledEb(QiAudioDeviceOpenSl *self, bool enable) {
+	if (enable) {
+		if (!self->impl->audio) {
+			cm_audio_attach(self->impl, self->audio);
+		}
+	}
+	else {
+		if (self->impl->audio) {
+			cm_audio_detach(self->impl);
+		}
+	}
+}
+
+

@@ -17,3 +17,15 @@ ndk-build
 ```
 
 You can download old versions of the Android NDK from [the Internet Archive](https://web.archive.org/web/*/dl.google.com/android/ndk/*).
+
+## PC
+
+YipLoader can load the x86 version of a given game on x86 Linux. Windows support is coming soon hopefully.
+
+### Dependencies
+
+Arch Linux:
+
+```sh
+sudo pacman -Syu lib32-libpulse
+```
