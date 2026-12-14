@@ -29,13 +29,13 @@ const char *cm_pointers[] = {
 	NULL,
 };
 
-void (*_ZN7QiAudio10fillBufferEPsi)(void *audio, short *buffer, size_t size);
+ANDROID_ABI void (*_ZN7QiAudio10fillBufferEPsi)(void *audio, short *buffer, size_t size);
 
-int _Z8javaInitP11android_app(struct android_app *self) {
+ANDROID_ABI int _Z8javaInitP11android_app(struct android_app *self) {
 	return 1;
 }
 
-QiString _Z11javaCommandRK8QiString(QiString *command) {
+ANDROID_ABI QiString _Z11javaCommandRK8QiString(QiString *command) {
 	// fprintf(stderr, "[CM] javaCommand(%s)\n", command->data ? command->data : command->cache);
 	QiString string;
 	string.data = NULL;
@@ -45,7 +45,7 @@ QiString _Z11javaCommandRK8QiString(QiString *command) {
 	return string;
 }
 
-void _Z15computeChecksumRK8QiStringPc(QiString *apk_path, char *buffer) {
+ANDROID_ABI void _Z15computeChecksumRK8QiStringPc(QiString *apk_path, char *buffer) {
 	CMAsset *asset = CMAssetManager_open(gAssetManager, "sig.mp3", AASSET_MODE_UNKNOWN);
 	
 	if (!asset) {
@@ -63,7 +63,7 @@ void _Z15computeChecksumRK8QiStringPc(QiString *apk_path, char *buffer) {
 	CMAsset_close(asset);
 }
 
-void *_Znwj7MemType(size_t size, int memtype) {
+ANDROID_ABI void *_Znwj7MemType(size_t size, int memtype) {
 	// fprintf(stderr, "[CM] operator.new(0x%zx)\n", size);
 	return malloc(size);
 }
@@ -120,7 +120,7 @@ void cm_audio_detach(MinAudioImpl *self) {
 	self->audio = NULL;
 }
 
-void _ZN19QiAudioDeviceOpenSl10setEnabledEb(QiAudioDeviceOpenSl *self, bool enable) {
+ANDROID_ABI void _ZN19QiAudioDeviceOpenSl10setEnabledEb(QiAudioDeviceOpenSl *self, bool enable) {
 	if (enable) {
 		if (!self->impl->audio) {
 			cm_audio_attach(self->impl, self->audio);

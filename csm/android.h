@@ -1,11 +1,13 @@
 
-#ifndef _ANDROID_NATIVE_APP_GLUE_H
-#define _ANDROID_NATIVE_APP_GLUE_H
+#ifndef CM_ANDROID_H
+#define CM_ANDROID_H
 
 #include <poll.h>
 #include <pthread.h>
 #include <sched.h>
 #include <stdint.h>
+
+#define ANDROID_ABI __attribute__ ((sysv_abi))
 
 #ifdef __cplusplus
 extern "C" {

@@ -30,7 +30,6 @@
 #include "android.h"
 #include "asset_manager.h"
 
-#define ANDROID_ABI __attribute__ ((sysv_abi))
 #define PREFIX(NAME) cm_shim_ ## NAME
 
 #define MUTEXFIX(p) get_real_mutex(p)
