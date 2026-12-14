@@ -21,7 +21,9 @@ CSM_FILES = [
 	'shims.c',
 	'asset_manager.c',
 	'hooks.c',
-	'ctype.c'
+	'ctype.c',
+	'window.c',
+	'vendor/gles2.c'
 ]
 
-os.system(f'clang -fpic -shared -m32 -g -Ijni/yip -o build-pc/libcompat.so {" ".join([f"csm/" + f for f in CSM_FILES])} -Lpc-static-libraries -lm -ldl -lpthread -lGLESv2 -lglfw3 -latomic')
+os.system(f'clang -fpic -shared -m32 -g -Ijni/yip -o build-pc/libcompat.so {" ".join([f"csm/" + f for f in CSM_FILES])} -Lpc-static-libraries -lm -ldl -lpthread -lglfw3 -latomic')

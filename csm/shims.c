@@ -8,7 +8,7 @@
 #include <dlfcn.h>
 #include <netdb.h>
 #include <stdio.h>
-#include <GLES2/gl2.h>
+// #include <GLES2/gl2.h>
 #include <EGL/egl.h>
 #include <dirent.h>
 #include <setjmp.h>
@@ -25,7 +25,7 @@
 #include <sys/mman.h>
 #include <fcntl.h>
 
-#include <GLFW/glfw3.h>
+#include "window.h"
 
 #include "android/android.h"
 #include "asset_manager.h"
@@ -1527,80 +1527,34 @@ ANDROID_ABI ALooper* PREFIX(ALooper_prepare)(int opts) {
 	return NULL;
 }
 // --------
-
-extern struct android_app *gApp;
 int firstTime = 1;
-GLFWwindow *window;
-AInputEvent fakeTouchEvent;
-int isDown = 0;
-
-void cm_process_mouse_button(GLFWwindow *window, int button, int action, int mods) {
-	if (button != GLFW_MOUSE_BUTTON_LEFT) {
-		return;
-	}
-	
-	fakeTouchEvent.type = AINPUT_EVENT_TYPE_MOTION;
-	fakeTouchEvent.source = AINPUT_SOURCE_CLASS_POINTER;
-	
-	if (action == GLFW_PRESS) {
-		isDown = 1;
-		fakeTouchEvent.action = AMOTION_EVENT_ACTION_POINTER_DOWN;
-		gApp->onInputEvent(gApp, &fakeTouchEvent);
-	}
-	else if (action == GLFW_RELEASE) {
-		isDown = 0;
-		fakeTouchEvent.action = AMOTION_EVENT_ACTION_POINTER_UP;
-		gApp->onInputEvent(gApp, &fakeTouchEvent);
-	}
-}
-
-void cm_process_mouse_position(GLFWwindow *window, double x, double y) {
-	float scaleX, scaleY;
-	glfwGetWindowContentScale(window, &scaleX, &scaleY);
-	
-	fakeTouchEvent.x = scaleX * x;
-	fakeTouchEvent.y = scaleY * y;
-	
-	if (isDown) {
-		fakeTouchEvent.type = AINPUT_EVENT_TYPE_MOTION;
-		fakeTouchEvent.source = AINPUT_SOURCE_CLASS_POINTER;
-		fakeTouchEvent.action = AMOTION_EVENT_ACTION_MOVE;
-		gApp->onInputEvent(gApp, &fakeTouchEvent);
-	}
-}
-
-void cm_process_window_size_change(GLFWwindow *window, int x, int y) {
-	gApp->onAppCmd(gApp, APP_CMD_TERM_WINDOW);
-	gApp->onAppCmd(gApp, APP_CMD_INIT_WINDOW);
-}
+extern struct android_app *gApp;
 
 ANDROID_ABI int PREFIX(ALooper_pollAll)(int timeoutMillis, int* outFd, int* outEvents, void** outData) {
-	// return ALooper_pollAll(timeoutMillis, outFd, outEvents, outData);
-	// UNKNOWN_FUNC(ALooper_pollAll);
-	
 	/* DO EVENT PROCESSING HERE */
 	if (firstTime) {
 		fprintf(stderr, "[CM] First time!!\n");
-		glfwWindowHint(GLFW_CLIENT_API, GLFW_OPENGL_ES_API);
-		glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 2);
-		glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 0);
-		glfwWindowHint(GLFW_RESIZABLE, 0);
-		window = glfwCreateWindow(1280, 720, "Smash Hit", NULL, NULL);
-		glfwSetMouseButtonCallback(window, cm_process_mouse_button);
-		glfwSetCursorPosCallback(window, cm_process_mouse_position);
-		glfwSetWindowSizeCallback(window, cm_process_window_size_change);
-		gApp->window = (ANativeWindow *) window;
+		
+		gWindow = CMWindow_create(1280, 720, "Smash Hit", gApp);
+		
+		if (!gWindow) {
+			fprintf(stderr, "[CM] Window init failed!!\n");
+		}
+		
+		gApp->window = (ANativeWindow *) gWindow;
 		gApp->onAppCmd(gApp, APP_CMD_INIT_WINDOW);
+		
 		firstTime = 0;
 	}
-	else if (window && glfwWindowShouldClose(window)) {
-		// todo
+	else if (gWindow && CMWindow_shouldClose(gWindow)) {
+		// TODO: This works for now, but we really need to implement this properly.
 		gApp->destroyRequested = 1;
 		gApp->onAppCmd(gApp, APP_CMD_TERM_WINDOW);
+		CMWindow_destroy(gWindow);
 		gApp->onAppCmd(gApp, APP_CMD_DESTROY);
 	}
 	
-	glfwPollEvents();
+	CMWindow_pollEvents();
 	
 	return ALOOPER_POLL_TIMEOUT;
 }
@@ -1732,7 +1686,7 @@ ANDROID_ABI void* PREFIX(mmap)(void* param0,  size_t param1,  int param2,  int p
 ANDROID_ABI EGLBoolean PREFIX(eglMakeCurrent)(EGLDisplay dpy, EGLSurface draw, EGLSurface read, EGLContext ctx) {
 	// return eglMakeCurrent(dpy, draw, read, ctx);
 	fprintf(stderr, "[CM] eglMakeCurrent\n");
-	glfwMakeContextCurrent(window);
+	CMWindow_makeContextCurrent(gWindow);
 	return EGL_TRUE;
 }
 // --------
@@ -1790,20 +1744,12 @@ ANDROID_ABI EGLBoolean PREFIX(eglQuerySurface)(EGLDisplay dpy, EGLSurface surfac
 	// return eglQuerySurface(dpy, surface, attribute, value);
 	fprintf(stderr, "[CM] eglQuerySurface\n");
 	switch (attribute) {
-		case EGL_HEIGHT: {
-			float scale;
-			int size;
-			glfwGetWindowContentScale(window, NULL, &scale);
-			glfwGetWindowSize(window, NULL, &size);
-			*value = (int)(scale * (float)size);
+		case EGL_WIDTH: {
+			*value = CMWindow_getX(gWindow);
 			break;
 		}
-		case EGL_WIDTH: {
-			float scale;
-			int size;
-			glfwGetWindowContentScale(window, &scale, NULL);
-			glfwGetWindowSize(window, &size, NULL);
-			*value = (int)(scale * (float)size);
+		case EGL_HEIGHT: {
+			*value = CMWindow_getY(gWindow);
 			break;
 		}
 		default:
@@ -1875,16 +1821,13 @@ ANDROID_ABI EGLBoolean PREFIX(eglChooseConfig)(EGLDisplay dpy, const EGLint *att
 // --------
 
 ANDROID_ABI void *PREFIX(eglGetProcAddress)(const char *procname) {
-	// return eglGetProcAddress(procname);
 	fprintf(stderr, "[CM] eglGetProcAddress\n");
 	return NULL;
 }
 // --------
 
 ANDROID_ABI EGLBoolean PREFIX(eglSwapBuffers)(EGLDisplay dpy, EGLSurface surface) {
-	// return eglSwapBuffers(dpy, surface);
-	// fprintf(stderr, "[CM] eglSwapBuffers\n");
-	glfwSwapBuffers(window);
+	CMWindow_swapBuffers(gWindow);
 	return EGL_TRUE;
 }
 // --------
