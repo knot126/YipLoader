@@ -84,8 +84,8 @@ void cm_init(struct android_app *self, const char *basePath) {
 	self->activity->internalDataPath = concatdup(basePath, "/internal");
 	self->activity->externalDataPath = concatdup(basePath, "/external");
 	
-	mkdir(self->activity->internalDataPath, 0666);
-	mkdir(self->activity->externalDataPath, 0666);
+	mkdir(self->activity->internalDataPath, 0777);
+	mkdir(self->activity->externalDataPath, 0777);
 	
 	gAssetManager = CMAssetManager_create(basePath);
 	

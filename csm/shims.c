@@ -267,7 +267,7 @@ ANDROID_ABI int PREFIX(pthread_cond_destroy)(pthread_cond_t* param0)  {
 // --------
 
 ANDROID_ABI int PREFIX(pthread_cond_wait)(pthread_cond_t* param0,  pthread_mutex_t* param1)  {
-	SUS(pthread_cond_wait);
+	// SUS(pthread_cond_wait);
 	return pthread_cond_wait(EXTRA_UNREF(pthread_cond_t, param0), *(pthread_mutex_t **)(param1));
 }
 // --------
@@ -325,7 +325,7 @@ ANDROID_ABI int PREFIX(pthread_mutex_lock)(pthread_mutex_t* param0)  {
 // --------
 
 ANDROID_ABI int PREFIX(pthread_cond_broadcast)(pthread_cond_t* param0)  {
-	SUS(pthread_cond_broadcast);
+	// SUS(pthread_cond_broadcast);
 	return pthread_cond_broadcast(EXTRA_UNREF(pthread_cond_t, param0));
 }
 // --------
@@ -912,7 +912,9 @@ ANDROID_ABI int PREFIX(getc)(FILE * param0) {
 // --------
 
 ANDROID_ABI FILE *PREFIX(fopen)(const char *  param0,  const char *  param1) {
-	return fopen(param0, param1);
+	FILE *file = fopen(param0, param1);
+	fprintf(stderr, "[CM] fopen(%s, %s) = %p (errno=%d)\n", param0, param1, file, errno);
+	return file;
 }
 // --------
 
@@ -1541,6 +1543,7 @@ ANDROID_ABI int PREFIX(ALooper_pollAll)(int timeoutMillis, int* outFd, int* outE
 		// todo
 		gApp->destroyRequested = 1;
 		gApp->onAppCmd(gApp, APP_CMD_TERM_WINDOW);
+		gApp->onAppCmd(gApp, APP_CMD_DESTROY);
 	}
 	
 	glfwPollEvents();
