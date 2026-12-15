@@ -2094,4 +2094,7 @@ ANDROID_ABI EGLBoolean PREFIX(eglSwapBuffers)(EGLDisplay dpy, EGLSurface surface
 }
 // --------
 
+// Auto generated header
+#include "find_shim.h"
+
 // Still needed: {'__sF', '_ctype_', 'SL_IID_PLAY', 'SL_IID_ENGINE', '_toupper_tab_', '__cxa_atexit', '_tolower_tab_', '__stack_chk_guard', '__cxa_finalize', '__stack_chk_fail', 'SL_IID_BUFFERQUEUE'} (11 of 301)

@@ -26,11 +26,16 @@ void ahhhhh(void) {
 }
 
 void *cm_library_lookup(struct Leaf *self, void *handle, const char *symbol) {
+#ifndef _WIN32
 	char cm_name[strlen("cm_shim_") + strlen(symbol) + 1];
 	strcpy(cm_name, "cm_shim_");
 	strcat(cm_name, symbol);
 	
 	void *sym = YipLoader_Module_FindSymbol(NULL, cm_name);
+#else
+	void *cm_find_shim(const char *name);
+	void *sym = cm_find_shim(symbol);
+#endif
 	
 	if (sym) {
 		return sym;
