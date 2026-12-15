@@ -90,9 +90,18 @@ void android_main(struct android_app *app) {
 #include <linux/limits.h>
 #endif
 
+#ifdef _WIN32
+#include <conio.h>
+#include <direct.h>
+#endif
+
 static char *get_real_path(const char *path) {
+#ifndef _WIN32
 	char out[PATH_MAX];
 	return strdup(realpath(path, out));
+#else
+	return _fullpath(NULL, path, 0x1000);
+#endif
 }
 
 int main(int argc, const char *argv[]) {

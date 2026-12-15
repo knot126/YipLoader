@@ -233,7 +233,7 @@ void LeafDetourSwap(LeafDetour *self) {
 	memcpy(&self->buffer, tempbuf, self->buffer_size);
 }
 
-void LeafDetourDestroyEx(LeafDetour *self, LeafDetourAlloc *near) {
+void LeafDetourDestroyEx(LeafDetour *self, LeafDetourAlloc * restrict near) {
 	/**
 	 * Free any resources associated with a detour. The allocator must be the
 	 * same one used to initialise the detour.

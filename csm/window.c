@@ -56,6 +56,31 @@ void cm_process_window_size_change(GLFWwindow *window, int x, int y) {
 	self->app->onAppCmd(self->app, APP_CMD_INIT_WINDOW);
 }
 
+void cm_process_window_focus(GLFWwindow *window, int focused) {
+	CMWindow *self = glfwGetWindowUserPointer(window);
+	
+	/**
+	 * The behaviour that results from the window actually loosing focus on
+	 * Android isn't really desireable on PC, instead it's better to just
+	 * quickly send the unfocus and focus event so the game pauses itself.
+	 */
+#ifdef PROPER_WINDOW_FOCUSING
+	if (focused) {
+		self->app->onAppCmd(self->app, APP_CMD_INIT_WINDOW);
+		self->app->onAppCmd(self->app, APP_CMD_GAINED_FOCUS);
+	}
+	else {
+		self->app->onAppCmd(self->app, APP_CMD_LOST_FOCUS);
+		self->app->onAppCmd(self->app, APP_CMD_TERM_WINDOW);
+	}
+#else
+	if (!focused) {
+		self->app->onAppCmd(self->app, APP_CMD_LOST_FOCUS);
+		self->app->onAppCmd(self->app, APP_CMD_GAINED_FOCUS);
+	}
+#endif
+}
+
 CMWindow *CMWindow_create(int x, int y, const char *fallbackTitle, struct android_app *app) {
 	CMWindow *self = malloc(sizeof *self);
 	
@@ -83,6 +108,7 @@ CMWindow *CMWindow_create(int x, int y, const char *fallbackTitle, struct androi
 	glfwSetMouseButtonCallback(self->window, cm_process_mouse_button);
 	glfwSetCursorPosCallback(self->window, cm_process_mouse_position);
 	glfwSetWindowSizeCallback(self->window, cm_process_window_size_change);
+	glfwSetWindowFocusCallback(self->window, cm_process_window_focus);
 	glfwMakeContextCurrent(self->window);
 	
 	if (!gladLoadGLES2((GLADloadfunc) glfwGetProcAddress)) {

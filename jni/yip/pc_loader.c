@@ -26,10 +26,10 @@
  */
 
 #include "platform.h"
-#include <dlfcn.h>
 #include <string.h>
 #include <stdlib.h>
 #include <dirent.h>
+#include "module.h"
 
 #define LEAF_IMPLEMENTATION
 #include "extern/leaf.h"
@@ -45,7 +45,7 @@ struct android_app *gApp;
 Leaf *gLeaf; // NOTE: For the PC loader, all mods are also loaded using Leaf.
 char *gBasePath;
 char *gGameName;
-void *gCompatibilityModuleHandle;
+Module *gCompatibilityModuleHandle;
 YipLoader_LinearAllocator gPreSegmentAllocator;
 YipLoader_LinearAllocator gPostSegmentAllocator;
 
@@ -123,6 +123,12 @@ char *YipLoader_FindGameObject(void) {
 #define YIP_POST_SPACE (16 * 1024) // 16 KiB
 #endif
 
+#ifndef _WIN32
+#define MODULE_NAME "./libcompat.so"
+#else
+#define MODULE_NAME "compat.dll"
+#endif
+
 const char *YipLoader_LoadCompatibilityModule(void) {
 	/**
 	 * The compatibility module is library native to the platform that provides
@@ -131,22 +137,22 @@ const char *YipLoader_LoadCompatibilityModule(void) {
 	 * initialised) and a custom symbol lookup function.
 	 */
 	
-	gCompatibilityModuleHandle = dlopen("./libcompat.so", RTLD_NOW | RTLD_GLOBAL);
+	gCompatibilityModuleHandle = YipLoader_Module_Load(MODULE_NAME);
 	
 	if (!gCompatibilityModuleHandle) {
-		LogE("dlerror(): %s", dlerror());
+		LogE("YipLoader_Module_GetLastError(): %s", YipLoader_Module_GetLastError());
 		return "compatibility module could not load";
 	}
 	
-	gLeaf->dl_open = dlsym(gCompatibilityModuleHandle, "cm_library_open");
-	gLeaf->dl_sym = dlsym(gCompatibilityModuleHandle, "cm_library_lookup");
-	gLeaf->dl_close = dlsym(gCompatibilityModuleHandle, "cm_library_close");
+	gLeaf->dl_open = YipLoader_Module_FindSymbol(gCompatibilityModuleHandle, "cm_library_open");
+	gLeaf->dl_sym = YipLoader_Module_FindSymbol(gCompatibilityModuleHandle, "cm_library_lookup");
+	gLeaf->dl_close = YipLoader_Module_FindSymbol(gCompatibilityModuleHandle, "cm_library_close");
 	
 	if (!gLeaf->dl_open || !gLeaf->dl_sym || !gLeaf->dl_close) {
 		return "cm_library_open, cm_library_lookup, cm_library_close not found in libcompat";
 	}
 	
-	YipCsmInitFunc cm_init = dlsym(gCompatibilityModuleHandle, "cm_init");
+	YipCsmInitFunc cm_init = YipLoader_Module_FindSymbol(gCompatibilityModuleHandle, "cm_init");
 	
 	if (cm_init) {
 		cm_init(gApp, gBasePath);
@@ -161,11 +167,11 @@ const char *YipLoader_InstallCompatibilityHooks(void) {
 	 * initted.
 	 */
 	
-	const char * const *cm_detours = dlsym(gCompatibilityModuleHandle, "cm_detours");
+	const char * const *cm_detours = YipLoader_Module_FindSymbol(gCompatibilityModuleHandle, "cm_detours");
 	
 	if (cm_detours) {
 		for (size_t i = 0; cm_detours[i] != NULL; i++) {
-			void *func = dlsym(gCompatibilityModuleHandle, cm_detours[i]);
+			void *func = YipLoader_Module_FindSymbol(gCompatibilityModuleHandle, cm_detours[i]);
 			
 			if (func) {
 				if (!YipHookFunction(cm_detours[i], func, true)) {
@@ -178,11 +184,11 @@ const char *YipLoader_InstallCompatibilityHooks(void) {
 		LogW("No compatibility detours are present");
 	}
 	
-	const char * const *cm_pointers = dlsym(gCompatibilityModuleHandle, "cm_pointers");
+	const char * const *cm_pointers = YipLoader_Module_FindSymbol(gCompatibilityModuleHandle, "cm_pointers");
 	
 	if (cm_pointers) {
 		for (size_t i = 0; cm_pointers[i] != NULL; i++) {
-			void **ptr = dlsym(gCompatibilityModuleHandle, cm_pointers[i]);
+			void **ptr = YipLoader_Module_FindSymbol(gCompatibilityModuleHandle, cm_pointers[i]);
 			
 			if (ptr) {
 				void *symbol = YipLookupSymbol(cm_pointers[i]);
@@ -234,7 +240,8 @@ const char *YipLoader_LoadGame(void) {
 	error = YipLoader_LoadCompatibilityModule();
 	
 	if (error) {
-		LogE("Failed to load compatibility module: %s", error);
+		// LogE("Failed to load compatibility module: %s", error);
+		return "Could not load CSM";
 	}
 	
 	error = LeafLoadFromFile(gLeaf, so_path);

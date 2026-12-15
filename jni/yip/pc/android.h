@@ -2,9 +2,9 @@
 #ifndef _ANDROID_NATIVE_APP_GLUE_H
 #define _ANDROID_NATIVE_APP_GLUE_H
 
-#include <poll.h>
+// #include <poll.h>
 #include <pthread.h>
-#include <sched.h>
+// #include <sched.h>
 #include <stdint.h>
 
 #ifdef __cplusplus
@@ -130,6 +130,8 @@ struct android_app {
     int destroyRequested;
 
     // private:
+    char _reserved[512];
+#if 0
     pthread_mutex_t mutex;
     pthread_cond_t cond;
 
@@ -148,6 +150,7 @@ struct android_app {
     AInputQueue* pendingInputQueue;
     ANativeWindow* pendingWindow;
     ARect pendingContentRect;
+#endif
 };
 
 enum {

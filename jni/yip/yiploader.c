@@ -24,9 +24,15 @@
  * SOFTWARE.
  */
 
+/// WARNING: Due to zome bizzare compiler bug with GCC 16, or maybe some really
+/// nieche thing, this needs to be placed here to compile in mingw.
+/// @section leaf_detours_setup
+#define LEAF_DETOURS_IMPLEMENTATION
+#include "extern/leaf_detours.h"
+/// end of that
+
 #include "loader.h"
 #include "util.h"
-
 #include "yiploader.h"
 
 /// @section leafhook_setup
@@ -46,11 +52,6 @@
 #include "extern/leafhook.h"
 
 #endif
-/// end of that
-
-/// @section leaf_detours_setup
-#define LEAF_DETOURS_IMPLEMENTATION
-#include "extern/leaf_detours.h"
 /// end of that
 
 void *YipLookupSymbol(const char *symbol) {

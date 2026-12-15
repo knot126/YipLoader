@@ -140,17 +140,29 @@ pthread_mutex_t *cm_get_mutex(cm_pthread_mutex_t *param) {
 }
 
 ANDROID_ABI int PREFIX(closedir)(DIR* param0) {
+#ifndef _WIN32
 	return closedir(param0);
+#else
+	return 0;
+#endif
 }
 // --------
 
 ANDROID_ABI DIR* PREFIX(opendir)(const char* param0) {
+#ifndef _WIN32
 	return opendir(param0);
+#else
+	return NULL;
+#endif
 }
 // --------
 
 ANDROID_ABI struct dirent* PREFIX(readdir)(DIR* param0) {
+#ifndef _WIN32
 	return readdir(param0);
+#else
+	return NULL;
+#endif
 }
 // --------
 
@@ -182,8 +194,48 @@ ANDROID_ABI int PREFIX(sem_init)(cm_sem_t *sem, int pshared, unsigned int value)
 }
 // --------
 
-ANDROID_ABI size_t PREFIX(strftime)(char* param0,  size_t param1,  const char* param2,  const struct tm* param3)  {
-	return strftime(param0, param1, param2, param3);
+static struct android_tm cm_from_system_tm(const struct tm *in) {
+	struct android_tm out;
+	out.tm_sec = in->tm_sec;
+	out.tm_min = in->tm_min;
+	out.tm_hour = in->tm_hour;
+	out.tm_mday = in->tm_mday;
+	out.tm_mon = in->tm_mon;
+	out.tm_year = in->tm_year;
+	out.tm_wday = in->tm_wday;
+	out.tm_yday = in->tm_yday;
+	out.tm_isdst = in->tm_isdst;
+#ifndef _WIN32
+	out.tm_gmtoff = in->tm_gmtoff;
+	out.tm_zone = in->tm_zone;
+#else
+	out.tm_gmtoff = 0;
+	out.tm_zone = "";
+#endif
+	return out;
+}
+
+static struct tm cm_from_android_tm(const struct android_tm *in) {
+	struct tm out;
+	out.tm_sec = in->tm_sec;
+	out.tm_min = in->tm_min;
+	out.tm_hour = in->tm_hour;
+	out.tm_mday = in->tm_mday;
+	out.tm_mon = in->tm_mon;
+	out.tm_year = in->tm_year;
+	out.tm_wday = in->tm_wday;
+	out.tm_yday = in->tm_yday;
+	out.tm_isdst = in->tm_isdst;
+#ifndef _WIN32
+	out.tm_gmtoff = in->tm_gmtoff;
+	out.tm_zone = in->tm_zone;
+#endif
+	return out;
+}
+
+ANDROID_ABI size_t PREFIX(strftime)(char* param0,  size_t param1,  const char* param2,  const struct android_tm* param3)  {
+	struct tm t = cm_from_android_tm(param3);
+	return strftime(param0, param1, param2, &t);
 }
 // --------
 
@@ -192,13 +244,18 @@ ANDROID_ABI double PREFIX(difftime)(time_t param0,  time_t param1)  {
 }
 // --------
 
-ANDROID_ABI struct tm* PREFIX(gmtime)(const time_t* param0)  {
-	return gmtime(param0);
+struct android_tm gTimeInternal;
+
+ANDROID_ABI struct android_tm* PREFIX(gmtime)(const time_t* param0)  {
+	struct tm *t = gmtime(param0);
+	gTimeInternal = cm_from_system_tm(t);
+	return &gTimeInternal;
 }
 // --------
 
-ANDROID_ABI time_t PREFIX(mktime)(struct tm* param0)  {
-	return mktime(param0);
+ANDROID_ABI time_t PREFIX(mktime)(struct android_tm* param0)  {
+	struct tm t = cm_from_android_tm(param0);
+	return mktime(&t);
 }
 // --------
 
@@ -207,8 +264,10 @@ ANDROID_ABI clock_t PREFIX(clock)(void)  {
 }
 // --------
 
-ANDROID_ABI struct tm* PREFIX(localtime)(const time_t* param0)  {
-	return localtime(param0);
+ANDROID_ABI struct android_tm* PREFIX(localtime)(const time_t* param0)  {
+	struct tm *t = localtime(param0);
+	gTimeInternal = cm_from_system_tm(t);
+	return &gTimeInternal;
 }
 // --------
 
@@ -390,7 +449,11 @@ ANDROID_ABI void PREFIX(__assert2)(const char * param0,  int param1,  const char
 
 ANDROID_ABI int PREFIX(dl_iterate_phdr)(int (*param0)(struct dl_phdr_info*, size_t, void*), void* param1) {
 	// TODO: We don't really need it since its only use for exceptions
+#ifndef _WIN32
 	return dl_iterate_phdr(param0, param1);
+#else
+	return -1;
+#endif
 }
 // --------
 
@@ -589,8 +652,24 @@ ANDROID_ABI double PREFIX(strtod)(const char* param0,  char** param1)  {
 }
 // --------
 
+#ifdef _WIN32
+typedef struct Rand48Impl {
+	uint64_t n; // seed value
+	uint64_t a;
+	uint64_t c;
+} Rand48Impl;
+
+Rand48Impl gRand48;
+#endif
+
 ANDROID_ABI void PREFIX(srand48)(long param0) {
+#ifndef _WIN32
 	srand48(param0);
+#else
+	gRand48.n = (((uint64_t) param0) << 16) | 0x330E;
+	gRand48.a = 0x5DEECE66DLL;
+	gRand48.c = 0xBLL;
+#endif
 }
 // --------
 
@@ -615,7 +694,12 @@ ANDROID_ABI void PREFIX(qsort)(void * param0,  size_t param1,  size_t param2,  i
 // --------
 
 ANDROID_ABI long PREFIX(lrand48)(void) {
+#ifndef _WIN32
 	return lrand48();
+#else
+	gRand48.n = (gRand48.a * gRand48.n + gRand48.c) & 0xffffffffffffL
+	return (long) gRand48.n;
+#endif
 }
 // --------
 
@@ -871,6 +955,7 @@ ANDROID_ABI int PREFIX(setjmp)(jmp_buf param0) {
 // --------
 
 ANDROID_ABI void PREFIX(longjmp)(jmp_buf param0,  int param1) {
+	/* why does this seem to work? */
 	longjmp(param0, param1);
 }
 // --------
@@ -1616,22 +1701,38 @@ ANDROID_ABI int PREFIX(lstat)(const char* param0,  struct stat* param1) {
 // --------
 
 ANDROID_ABI int PREFIX(socket)(int param0,  int param1,  int param2) {
+#ifndef _WIN32
 	return socket(param0, param1, param2);
+#else
+	return -1;
+#endif
 }
 // --------
 
 ANDROID_ABI int PREFIX(bind)(int param0,  const struct sockaddr* param1,  int param2) {
+#ifndef _WIN32
 	return bind(param0, param1, param2);
+#else
+	return -1;
+#endif
 }
 // --------
 
 ANDROID_ABI int PREFIX(connect)(int param0,  const struct sockaddr* param1,  socklen_t param2) {
+#ifndef _WIN32
 	return connect(param0, param1, param2);
+#else
+	return -1;
+#endif
 }
 // --------
 
 ANDROID_ABI int PREFIX(setsockopt)(int param0,  int param1,  int param2,  const void* param3,  socklen_t param4) {
+#ifndef _WIN32
 	return setsockopt(param0, param1, param2, param3, param4);
+#else
+	return -1;
+#endif
 }
 // --------
 
@@ -1643,42 +1744,76 @@ ANDROID_ABI ssize_t PREFIX(recvfrom)(int param0,  void* param1,  size_t param2, 
 // --------
 
 ANDROID_ABI ssize_t PREFIX(sendto)(int param0,  const void* param1,  size_t param2,  int param3,  const struct sockaddr* param4,  socklen_t param5) {
+#ifndef _WIN32
 	return sendto(param0, param1, param2, param3, param4, param5);
+#else
+	return -1;
+#endif
 }
 // --------
 
 ANDROID_ABI int PREFIX(getsockname)(int param0,  struct sockaddr* param1,  socklen_t* param2) {
+#ifndef _WIN32
 	return getsockname(param0, param1, param2);
+#else
+	return -1;
+#endif
 }
 // --------
 
 ANDROID_ABI int PREFIX(shutdown)(int param0,  int param1) {
+#ifndef _WIN32
 	return shutdown(param0, param1);
+#else
+	return -1;
+#endif
 }
 // --------
 
 ANDROID_ABI int PREFIX(accept)(int param0,  struct sockaddr* param1,  socklen_t* param2) {
+#ifndef _WIN32
 	return accept(param0, param1, param2);
+#else
+	return -1;
+#endif
 }
 // --------
 
 ANDROID_ABI int PREFIX(listen)(int param0,  int param1) {
+#ifndef _WIN32
 	return listen(param0, param1);
+#else
+	return -1;
+#endif
 }
 // --------
 
 ANDROID_ABI ssize_t PREFIX(send)(int param0,  const void* param1,  size_t param2,  int param3) {
+#ifndef _WIN32
 	return send(param0, param1, param2, param3);
+#else
+	return -1;
+#endif
 }
 // --------
 
 ANDROID_ABI int PREFIX(munmap)(void* param0,  size_t param1) {
+#ifndef _WIN32
 	return munmap(param0, param1);
+#else
+	UNKNOWN_FUNC(munmap);
+	return -1;
+#endif
 }
 // --------
 
 ANDROID_ABI void* PREFIX(mmap)(void* param0,  size_t param1,  int param2,  int param3,  int param4,  off_t param5) {
+#ifndef _WIN32
 	return mmap(param0, param1, param2, param3, param4, param5);
+#else
+	UNKNOWN_FUNC(mmap);
+	return ((void *)-1);
+#endif
 }
 // --------
 
