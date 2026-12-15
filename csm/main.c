@@ -1,13 +1,17 @@
 #include <stdio.h>
-#include <dlfcn.h>
 #include <yiploader.h>
 #include <GLFW/glfw3.h>
 #include <sys/stat.h>
 #include <ctype.h>
 #include <unistd.h>
 
+#include "module.h" // Copied from YipLoader
 #include "android/android.h"
 #include "asset_manager.h"
+
+#ifdef _WIN32
+#define mkdir(PATH, MODE) mkdir(PATH)
+#endif
 
 struct android_app *gApp;
 
@@ -26,7 +30,7 @@ void *cm_library_lookup(struct Leaf *self, void *handle, const char *symbol) {
 	strcpy(cm_name, "cm_shim_");
 	strcat(cm_name, symbol);
 	
-	void *sym = dlsym(RTLD_DEFAULT, cm_name);
+	void *sym = YipLoader_Module_FindSymbol(NULL, cm_name);
 	
 	if (sym) {
 		return sym;
@@ -64,7 +68,7 @@ char *concatdup(const char *a, const char *b) {
 	return str;
 }
 
-void cm_init(struct android_app *self, const char *basePath) {
+int cm_init(struct android_app *self, const char *basePath) {
 	if (!glfwInit()) {
 		fprintf(stderr, "[CM] glfw init failed!\n");
 	}
@@ -94,6 +98,8 @@ void cm_init(struct android_app *self, const char *basePath) {
 	}
 	
 	activity->assetManager = (AAssetManager *) gAssetManager;
+	
+	return 0;
 	
 	// chdir(self->activity->internalDataPath);
 }

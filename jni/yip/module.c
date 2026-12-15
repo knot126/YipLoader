@@ -40,7 +40,18 @@ Module *YipLoader_Module_Load(const char *path) {
 
 
 void *YipLoader_Module_FindSymbol(Module *self, const char *name) {
-	if (self && self->handle) {
+	if (!self) {
+#ifndef _WIN32
+		return dlsym(RTLD_DEFAULT, name);
+#else
+		HMODULE module = GetModuleHandle(NULL);
+		
+		if (module) {
+			return GetProcAddress(module, name);
+		}
+#endif
+	}
+	else if (self->handle) {
 #ifndef _WIN32
 		void *addr = dlsym(self->handle, name);
 #else

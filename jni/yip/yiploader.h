@@ -5,6 +5,10 @@
 #ifndef _YIP_LOADER_H_
 #define _YIP_LOADER_H_
 
+#if defined(_WIN32) && !defined(LEAF_INCLUDE_ELF_HEADER)
+#define LEAF_INCLUDE_ELF_HEADER
+#endif
+
 #include <stdint.h>
 #include "extern/leaf.h"
 

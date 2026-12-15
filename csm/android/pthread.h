@@ -1,6 +1,9 @@
 #ifndef CM_PTHREAD_H
 #define CM_PTHREAD_H
 
+#include <stdint.h>
+#include <stddef.h>
+
 typedef void (*android_pthread_cleanup_func_t)(void*);
 
 #if defined(__LP64__)

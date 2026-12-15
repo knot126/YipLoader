@@ -1,9 +1,9 @@
 #ifndef CM_MISC_H
 #define CM_MISC_H
 
-#include <poll.h>
-#include <pthread.h>
-#include <sched.h>
+// #include <poll.h>
+#include "pthread.h"
+// #include <sched.h>
 #include <stdint.h>
 
 #ifdef __cplusplus
@@ -162,13 +162,13 @@ struct android_app {
     int destroyRequested;
 
     // private:
-    pthread_mutex_t mutex;
-    pthread_cond_t cond;
+    android_pthread_mutex_t mutex;
+    android_pthread_cond_t cond;
 
     int msgread;
     int msgwrite;
 
-    pthread_t thread;
+    android_pthread_t thread;
 
     struct android_poll_source cmdPollSource;
     struct android_poll_source inputPollSource;
