@@ -155,7 +155,9 @@ const char *YipLoader_LoadCompatibilityModule(void) {
 	YipCsmInitFunc cm_init = YipLoader_Module_FindSymbol(gCompatibilityModuleHandle, "cm_init");
 	
 	if (cm_init) {
-		cm_init(gApp, gBasePath);
+		if (cm_init(gApp, gBasePath)) {
+			return "cm_init failed";
+		}
 	}
 	
 	return NULL;
@@ -241,7 +243,7 @@ const char *YipLoader_LoadGame(void) {
 	
 	if (error) {
 		// LogE("Failed to load compatibility module: %s", error);
-		return "Could not load CSM";
+		return error;
 	}
 	
 	error = LeafLoadFromFile(gLeaf, so_path);

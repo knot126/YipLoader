@@ -50,4 +50,4 @@ if CSM:
 	
 	if WINDOWS:
 		print("\n### WINDOWS CSM ###\n")
-		os.system(f'i686-w64-mingw32-gcc -fpic -shared -m32 -g -Ijni/yip -Ipc-static-libraries/include -o build-pc/compat.dll {" ".join([f"csm/" + f for f in CSM_FILES])} -Lpc-static-libraries -lpthread -lglfw3win32')
+		os.system(f'i686-w64-mingw32-gcc -fpic -shared -m32 -g -Ijni/yip -Ipc-static-libraries/include -o build-pc/compat.dll {" ".join([f"csm/" + f for f in CSM_FILES])} -Lpc-static-libraries -lpthread -lglfw3win32 -lgdi32 -lopengl32')

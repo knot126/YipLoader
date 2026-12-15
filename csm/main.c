@@ -71,6 +71,7 @@ char *concatdup(const char *a, const char *b) {
 int cm_init(struct android_app *self, const char *basePath) {
 	if (!glfwInit()) {
 		fprintf(stderr, "[CM] glfw init failed!\n");
+		return 1;
 	}
 	
 	fprintf(stderr, "[CM] struct android_app=<%p>\n", self);
@@ -81,6 +82,7 @@ int cm_init(struct android_app *self, const char *basePath) {
 	
 	if (!activity) {
 		fprintf(stderr, "[CM] Allocation error for ANativeActivity\n");
+		return 1;
 	}
 	
 	memset(self, 0, sizeof *activity);
@@ -95,6 +97,7 @@ int cm_init(struct android_app *self, const char *basePath) {
 	
 	if (!gAssetManager) {
 		fprintf(stderr, "[CM] Init error for asset manager\n");
+		return 1;
 	}
 	
 	activity->assetManager = (AAssetManager *) gAssetManager;
