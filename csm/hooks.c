@@ -95,8 +95,8 @@ void cm_audio_callback(ma_device* pDevice, void* pOutput, const void* pInput, ma
 	// fprintf(stderr, "cm_audio_callback()\n");
 	const size_t numBytes = 2 * sizeof(short) * frameCount;
 	void *audio = ((MinAudioImpl *) pDevice->pUserData)->audio;
-	// _ZN7QiAudio10fillBufferEPsi(audio, pOutput, numBytes);
-	memset(pOutput, 0, numBytes);
+	_ZN7QiAudio10fillBufferEPsi(audio, pOutput, numBytes);
+	// memset(pOutput, 0, numBytes);
 }
 
 void cm_audio_attach(MinAudioImpl *self, void *audio) {

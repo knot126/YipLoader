@@ -1057,15 +1057,17 @@ ANDROID_ABI int PREFIX(sched_yield)(void) {
 
 ANDROID_ABI int PREFIX(setjmp)(jmp_buf param0) {
 	// return setjmp(param0);
-	SUS(setjmp);
+	// SUS(setjmp);
+	return setjmp(param0);
 }
 // --------
 
 ANDROID_ABI void PREFIX(longjmp)(jmp_buf param0,  int param1) {
 	/* why does this seem to work? */
 	// longjmp(param0, param1);
-	SUS(longjmp);
-	abort();
+	// SUS(longjmp);
+	// abort();
+	longjmp(param0, param1);
 }
 // --------
 
@@ -1788,18 +1790,28 @@ ANDROID_ABI int PREFIX(gettimeofday)(struct timeval * param0,  struct timezone *
 // --------
 
 ANDROID_ABI int PREFIX(stat)(const char* param0,  struct android_stat* param1) {
+#if 0
+	SUS(stat);
 	struct stat s;
 	int ret = stat(param0, &s);
 	*param1 = cm_from_system_stat(&s);
 	return ret;
+#else
+	return stat(param0, (void *)param1);
+#endif
 }
 // --------
 
 ANDROID_ABI int PREFIX(fstat)(int param0,  struct android_stat* param1) {
+#if 0
+	SUS(fstat);
 	struct stat s;
 	int ret = fstat(param0, &s);
 	*param1 = cm_from_system_stat(&s);
 	return ret;
+#else
+	return fstat(param0, (void *)param1);
+#endif
 }
 // --------
 
@@ -1813,6 +1825,7 @@ ANDROID_ABI int PREFIX(mkdir)(const char* param0,  mode_t param1) {
 // --------
 
 ANDROID_ABI int PREFIX(lstat)(const char* param0,  struct android_stat* param1) {
+	SUS(lstat);
 	struct stat s;
 #ifndef _WIN32
 	int ret = lstat(param0, &s);

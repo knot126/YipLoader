@@ -123,28 +123,100 @@ typedef unsigned int        uint;
 // #undef st_mtime
 // #undef st_ctime
 
-struct android_stat {
-	unsigned long st_dev;
-	unsigned long st_ino;
-	unsigned int st_mode;
-	unsigned int st_nlink;
-	unsigned int st_uid;
-	unsigned int st_gid;
-	unsigned long st_rdev;
-	unsigned long __pad1;
-	long st_size;
-	int st_blksize;
-	int __pad2;
-	long st_blocks;
-	long st_atime_; // They need different names, otherwise they conflict with some macros
-	unsigned long st_atime_nsec;
-	long st_mtime_;
-	unsigned long st_mtime_nsec;
-	long st_ctime_;
-	unsigned long st_ctime_nsec;
-	unsigned int __unused4;
-	unsigned int __unused5;
-};
+#if defined(__aarch64__) || (defined(__mips__) && defined(__LP64__))
+#define __STAT64_BODY \
+unsigned long st_dev; \
+unsigned long st_ino; \
+unsigned int st_mode; \
+unsigned int st_nlink; \
+android_uid_t st_uid; \
+android_gid_t st_gid; \
+unsigned long st_rdev; \
+unsigned long __pad1; \
+long st_size; \
+int st_blksize; \
+int __pad2; \
+long st_blocks; \
+long st_atime_; \
+unsigned long st_atime_nsec; \
+long st_mtime_; \
+unsigned long st_mtime_nsec; \
+long st_ctime_; \
+unsigned long st_ctime_nsec; \
+unsigned int __unused4; \
+unsigned int __unused5; \
+
+#elif defined(__mips__) && !defined(__LP64__)
+#define __STAT64_BODY \
+unsigned int st_dev; \
+unsigned int __pad0[3]; \
+unsigned long long st_ino; \
+unsigned int st_mode; \
+unsigned int st_nlink; \
+android_uid_t st_uid; \
+android_gid_t st_gid; \
+unsigned int st_rdev; \
+unsigned int __pad1[3]; \
+long long st_size; \
+unsigned int st_atime_; \
+unsigned int st_atime_nsec; \
+unsigned int st_mtime_; \
+unsigned int st_mtime_nsec; \
+unsigned int st_ctime_; \
+unsigned int st_ctime_nsec; \
+unsigned int st_blksize; \
+unsigned int __pad2; \
+unsigned long long st_blocks; \
+
+#elif defined(__x86_64__)
+#define __STAT64_BODY \
+unsigned long st_dev; \
+unsigned long st_ino; \
+unsigned long st_nlink; \
+unsigned int st_mode; \
+android_uid_t st_uid; \
+android_gid_t st_gid; \
+unsigned int __pad0; \
+unsigned long st_rdev; \
+long st_size; \
+long st_blksize; \
+long st_blocks; \
+unsigned long st_atime_; \
+unsigned long st_atime_nsec; \
+unsigned long st_mtime_; \
+unsigned long st_mtime_nsec; \
+unsigned long st_ctime_; \
+unsigned long st_ctime_nsec; \
+long __pad3[3]; \
+
+#else
+#define __STAT64_BODY \
+unsigned long long st_dev; \
+unsigned char __pad0[4]; \
+unsigned long __st_ino; \
+unsigned int st_mode; \
+unsigned int st_nlink; \
+android_uid_t st_uid; \
+android_gid_t st_gid; \
+unsigned long long st_rdev; \
+unsigned char __pad3[4]; \
+long long st_size; \
+unsigned long st_blksize; \
+unsigned long long st_blocks; \
+unsigned long st_atime_; \
+unsigned long st_atime_nsec; \
+unsigned long st_mtime_; \
+unsigned long st_mtime_nsec; \
+unsigned long st_ctime_; \
+unsigned long st_ctime_nsec; \
+unsigned long long st_ino; \
+
+#endif
+
+struct android_stat { __STAT64_BODY };
+struct android_stat64 { __STAT64_BODY };
+
+#undef __STAT64_BODY
 
 typedef struct android_fd_set android_fd_set;
 struct android_dl_phdr_info;
