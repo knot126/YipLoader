@@ -119,6 +119,10 @@ typedef android___socklen_t android_socklen_t;
 typedef unsigned int        uint_t;
 typedef unsigned int        uint;
 
+// #undef st_atime
+// #undef st_mtime
+// #undef st_ctime
+
 struct android_stat {
 	unsigned long st_dev;
 	unsigned long st_ino;
@@ -132,11 +136,11 @@ struct android_stat {
 	int st_blksize;
 	int __pad2;
 	long st_blocks;
-	long st_atime;
+	long st_atime_; // They need different names, otherwise they conflict with some macros
 	unsigned long st_atime_nsec;
-	long st_mtime;
+	long st_mtime_;
 	unsigned long st_mtime_nsec;
-	long st_ctime;
+	long st_ctime_;
 	unsigned long st_ctime_nsec;
 	unsigned int __unused4;
 	unsigned int __unused5;

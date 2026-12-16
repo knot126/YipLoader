@@ -32,7 +32,7 @@
 #include "arch.h"
 #include "loader.h"
 
-typedef void (*AndroidMainFunc)(struct android_app *app);
+typedef void (*AndroidMainFunc)(struct android_app *app) __attribute__((sysv_abi));
 
 void android_main(struct android_app *app) {
 	const char *status;

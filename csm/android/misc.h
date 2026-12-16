@@ -146,10 +146,15 @@ struct android_poll_source {
     void (*process)(struct android_app* app, struct android_poll_source* source);
 };
 
+typedef void (*AndroidOnAppCmdFunc)(struct android_app* app, int32_t cmd) ANDROID_ABI;
+typedef int32_t (*AndroidOnInputEventFunc)(struct android_app* app, AInputEvent* event) ANDROID_ABI;
+
 struct android_app {
     void* userData;
-    void (*onAppCmd)(struct android_app* app, int32_t cmd);
-    int32_t (*onInputEvent)(struct android_app* app, AInputEvent* event);
+    //void (*onAppCmd)(struct android_app* app, int32_t cmd);
+    //int32_t (*onInputEvent)(struct android_app* app, AInputEvent* event);
+    AndroidOnAppCmdFunc onAppCmd;
+    AndroidOnInputEventFunc onInputEvent;
     ANativeActivity* activity;
     AConfiguration* config;
     void* savedState;

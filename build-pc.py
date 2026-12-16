@@ -4,10 +4,10 @@ import shutil
 import sys
 from pathlib import Path
 
-LINUX = False
+LINUX = True
 WINDOWS = True
 
-LOADER = False
+LOADER = True
 CSM = True
 
 YIPLOADER_BASE_NAME = "YipLoader"

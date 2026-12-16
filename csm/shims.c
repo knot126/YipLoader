@@ -206,9 +206,9 @@ static struct android_stat cm_from_system_stat(const struct stat *in) {
 	out.st_blksize = 0;
 	out.st_blocks = 0;
 #endif
-	out.st_atime = in->st_atime;
-	out.st_mtime = in->st_mtime;
-	out.st_ctime = in->st_ctime;
+	out.st_atime_ = in->st_atime;
+	out.st_mtime_ = in->st_mtime;
+	out.st_ctime_ = in->st_ctime;
 	out.st_atime_nsec = 1000000000L * in->st_atime;
 	out.st_mtime_nsec = 1000000000L * in->st_mtime;
 	out.st_ctime_nsec = 1000000000L * in->st_ctime;
@@ -229,9 +229,9 @@ static struct stat cm_from_android_stat(const struct android_stat *in) {
 	out.st_blksize = in->st_blksize;
 	out.st_blocks = in->st_blocks;
 #endif
-	out.st_atime = in->st_atime;
-	out.st_mtime = in->st_mtime;
-	out.st_ctime = in->st_ctime;
+	out.st_atime = in->st_atime_;
+	out.st_mtime = in->st_mtime_;
+	out.st_ctime = in->st_ctime_;
 #ifndef _WIN32
 	out.st_atim.tv_nsec = 0;
 	out.st_mtim.tv_nsec = 0;
@@ -884,7 +884,7 @@ ANDROID_ABI struct hostent *PREFIX(gethostbyname)(const char * param0) {
 ANDROID_ABI int PREFIX(getnameinfo)(const struct android_sockaddr * param0,  android_socklen_t param1,  char * param2,  size_t param3,  char * param4,  size_t param5,  int param6) {
 	SUS(getnameinfo);
 #ifndef _WIN32
-	return getnameinfo(param0, param1, param2, param3, param4, param5, param6);
+	return getnameinfo((const void *) param0, param1, param2, param3, param4, param5, param6);
 #else
 	return -1;
 #endif
@@ -1056,13 +1056,16 @@ ANDROID_ABI int PREFIX(sched_yield)(void) {
 // --------
 
 ANDROID_ABI int PREFIX(setjmp)(jmp_buf param0) {
-	return setjmp(param0);
+	// return setjmp(param0);
+	SUS(setjmp);
 }
 // --------
 
 ANDROID_ABI void PREFIX(longjmp)(jmp_buf param0,  int param1) {
 	/* why does this seem to work? */
-	longjmp(param0, param1);
+	// longjmp(param0, param1);
+	SUS(longjmp);
+	abort();
 }
 // --------
 
@@ -1769,13 +1772,6 @@ ANDROID_ABI int PREFIX(__android_log_print)(int prio,  const char *tag,  const c
 }
 // --------
 
-#if 0
-ANDROID_ABI SL_API SLresult SLAPIENTRY PREFIX(slCreateEngine)( SLObjectItf *pEngine, SLuint32 numOptions, const SLEngineOption *pEngineOptions, SLuint32 numInterfaces, const SLInterfaceID *pInterfaceIds, const SLboolean * pInterfaceRequired) {
-	return slCreateEngine(pEngine, numOptions, pEngineOptions, numInterfaces, pInterfaceIds, pInterfaceRequired);
-}
-#endif
-// --------
-
 ANDROID_ABI int PREFIX(select)(int param0, android_fd_set* param1, android_fd_set* param2, android_fd_set* param3, struct timeval* param4) {
 #ifndef _WIN32
 	return select(param0, (fd_set *) param1, (fd_set *) param2, (fd_set *) param3, param4);
@@ -1786,6 +1782,7 @@ ANDROID_ABI int PREFIX(select)(int param0, android_fd_set* param1, android_fd_se
 // --------
 
 ANDROID_ABI int PREFIX(gettimeofday)(struct timeval * param0,  struct timezone * param1) {
+	SUS(gettimeofday);
 	return gettimeofday(param0, param1);
 }
 // --------
@@ -1839,7 +1836,7 @@ ANDROID_ABI int PREFIX(socket)(int param0,  int param1,  int param2) {
 
 ANDROID_ABI int PREFIX(bind)(int param0,  const struct android_sockaddr* param1,  int param2) {
 #ifndef _WIN32
-	return bind(param0, param1, param2);
+	return bind(param0, (const void *) param1, param2);
 #else
 	return -1;
 #endif
@@ -1848,7 +1845,7 @@ ANDROID_ABI int PREFIX(bind)(int param0,  const struct android_sockaddr* param1,
 
 ANDROID_ABI int PREFIX(connect)(int param0,  const struct android_sockaddr* param1,  android_socklen_t param2) {
 #ifndef _WIN32
-	return connect(param0, param1, param2);
+	return connect(param0, (const void *) param1, param2);
 #else
 	return -1;
 #endif
@@ -1873,7 +1870,7 @@ ANDROID_ABI ssize_t PREFIX(recvfrom)(int param0,  void* param1,  size_t param2, 
 
 ANDROID_ABI ssize_t PREFIX(sendto)(int param0,  const void* param1,  size_t param2,  int param3,  const struct android_sockaddr* param4,  android_socklen_t param5) {
 #ifndef _WIN32
-	return sendto(param0, param1, param2, param3, param4, param5);
+	return sendto(param0, param1, param2, param3, (const void *) param4, param5);
 #else
 	return -1;
 #endif
@@ -1882,7 +1879,7 @@ ANDROID_ABI ssize_t PREFIX(sendto)(int param0,  const void* param1,  size_t para
 
 ANDROID_ABI int PREFIX(getsockname)(int param0,  struct android_sockaddr* param1,  android_socklen_t* param2) {
 #ifndef _WIN32
-	return getsockname(param0, param1, param2);
+	return getsockname(param0, (const void *) param1, param2);
 #else
 	return -1;
 #endif
@@ -1900,7 +1897,7 @@ ANDROID_ABI int PREFIX(shutdown)(int param0,  int param1) {
 
 ANDROID_ABI int PREFIX(accept)(int param0,  struct android_sockaddr* param1,  android_socklen_t* param2) {
 #ifndef _WIN32
-	return accept(param0, param1, param2);
+	return accept(param0, (const void *) param1, param2);
 #else
 	return -1;
 #endif

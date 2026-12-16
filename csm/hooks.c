@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <yiploader.h>
 #include <stdbool.h>
+#include <string.h>
 
 #include "android/android.h"
 #include "asset_manager.h"
@@ -36,7 +37,7 @@ const char *cm_pointers[] = {
 	NULL,
 };
 
-ANDROID_ABI void (*_ZN7QiAudio10fillBufferEPsi)(void *audio, short *buffer, size_t size);
+ANDROID_ABI void (*_ZN7QiAudio10fillBufferEPsi)(void *audio, short *buffer, size_t size) ANDROID_ABI;
 
 ANDROID_ABI int _Z8javaInitP11android_app(struct android_app *self) {
 	return 1;
@@ -94,7 +95,8 @@ void cm_audio_callback(ma_device* pDevice, void* pOutput, const void* pInput, ma
 	// fprintf(stderr, "cm_audio_callback()\n");
 	const size_t numBytes = 2 * sizeof(short) * frameCount;
 	void *audio = ((MinAudioImpl *) pDevice->pUserData)->audio;
-	_ZN7QiAudio10fillBufferEPsi(audio, pOutput, numBytes);
+	// _ZN7QiAudio10fillBufferEPsi(audio, pOutput, numBytes);
+	memset(pOutput, 0, numBytes);
 }
 
 void cm_audio_attach(MinAudioImpl *self, void *audio) {
