@@ -35,6 +35,7 @@
 	#include <windows.h>
 	#define PTHREAD_RECURSIVE_MUTEX_INITIALIZER_NP PTHREAD_RECURSIVE_MUTEX_INITIALIZER
 	#define PTHREAD_ERRORCHECK_MUTEX_INITIALIZER_NP PTHREAD_ERRORCHECK_MUTEX_INITIALIZER
+	#define backtrace(Frames, NumFrames) CaptureStackBackTrace(0, NumFrames, Frames, NULL)
 #endif
 
 #include "window.h" // <- must go BEFORE egl stuff because of khrplatform nonsense
@@ -918,7 +919,7 @@ ANDROID_ABI struct hostent *PREFIX(gethostbyname)(const char * param0) {
 ANDROID_ABI int PREFIX(getnameinfo)(const struct android_sockaddr * param0,  android_socklen_t param1,  char * param2,  size_t param3,  char * param4,  size_t param5,  int param6) {
 	SUS(getnameinfo);
 #ifndef _WIN32
-	return getnameinfo((const void *) param0, param1, param2, param3, param4, param5, param6);
+	return getnameinfo((const void *) param0, (socklen_t) param1, param2, param3, param4, param5, param6);
 #else
 	return -1;
 #endif
@@ -1069,18 +1070,133 @@ ANDROID_ABI int PREFIX(ftruncate)(int param0,  off_t param1) {
 }
 // --------
 
+#define HEAP_CORRUPTION_CHECK
+
+// #include "addrset.h"
+
+// addrset_t *checked_blocks;
+
+#ifdef HEAP_CORRUPTION_CHECK
+#define GUARD_BYTES 0x200
+#define STACK_TRACE_SIZE 8
+#define STACK_TRACE_SIZE_BYTES ((sizeof (void *) * STACK_TRACE_SIZE))
+#define BYTE_COUNT_ALIGN 0x10
+#define NATIVE_MAGIC 0xdeadbeefbadf00dLL
+
+void *heap_alloc_checked(size_t byte_count) {
+	// if (!checked_blocks) {
+	// 	checked_blocks = addrset_new(64);
+	// }
+	
+	// Alloc memory
+	if (byte_count == 0) {
+		return NULL;
+	}
+	
+	void *memory = malloc(BYTE_COUNT_ALIGN + byte_count + GUARD_BYTES + STACK_TRACE_SIZE_BYTES);
+	
+	if (!memory) {
+		return NULL;
+	}
+	
+	*(size_t *)(memory) = byte_count;
+	*(uint64_t *)(memory + 8) = NATIVE_MAGIC;
+	void *p = memory + BYTE_COUNT_ALIGN;
+	
+	memset(p + byte_count + GUARD_BYTES, 0, STACK_TRACE_SIZE_BYTES);
+	backtrace(p + byte_count + GUARD_BYTES, STACK_TRACE_SIZE);
+	
+	memset(p + byte_count, 0x5a, GUARD_BYTES);
+	
+	return p;
+}
+
+static int backwards_compare(uint8_t *t, size_t size, uint8_t byte) {
+	for (int i = size; i > 0; i--) {
+		if (t[i - 1] != byte) {
+			return i;
+		}
+	}
+	
+	return 0;
+}
+
+void heap_free_checked(void *p) {
+	if (!p) {
+		return;
+	}
+	
+	void *memory = (p - BYTE_COUNT_ALIGN);
+	size_t byte_count = *((size_t *) memory);
+	
+	if (*((uint64_t *) (memory + 8)) != NATIVE_MAGIC) {
+		free(p);
+		return;
+	}
+	
+	int corrupt = backwards_compare(p + byte_count, GUARD_BYTES, 0x5a);
+	
+	if (corrupt) {
+		void **frames = (void **)(p + byte_count + GUARD_BYTES);
+		
+		fprintf(stderr, "[MemCheck] Detected at least 0x%x corrupt bytes for memory block <%p>\n", corrupt, p);
+		
+		if (corrupt >= GUARD_BYTES) {
+			fprintf(stderr, "[MemCheck] WARNING: Stack trace may also be corrupt\n");
+		}
+		
+		fprintf(stderr, "[MemCheck] Printing up to last %d stack frames at time of allocation:\n", STACK_TRACE_SIZE);
+		
+		for (int i = 0; i < STACK_TRACE_SIZE; i++) {
+			if (frames[i]) {
+				fprintf(stderr, "[MemCheck]      <%p>\n", frames[i]);
+			}
+			else {
+				fprintf(stderr, "[MemCheck]      <early end of stack trace>\n");
+				break;
+			}
+		}
+	}
+	
+	free(memory);
+}
+#endif
+
 ANDROID_ABI void* PREFIX(malloc)(size_t byte_count)  {
+#ifdef HEAP_CORRUPTION_CHECK
+	return heap_alloc_checked(byte_count);
+#else
 	return malloc(byte_count);
+#endif
 }
 // --------
 
 ANDROID_ABI void* PREFIX(realloc)(void* p, size_t byte_count)  {
+#ifdef HEAP_CORRUPTION_CHECK
+	size_t block_size = p ? (*(size_t *)(p - BYTE_COUNT_ALIGN)) : 0;
+	void *newP = heap_alloc_checked(byte_count);
+	
+	if (!newP) {
+		return NULL;
+	}
+	
+	memcpy(newP, p, (byte_count < block_size) ? byte_count : block_size);
+	
+	heap_free_checked(p);
+	
+	return newP;
+#else
 	return realloc(p, byte_count);
+#endif
 }
 // --------
 
 ANDROID_ABI void PREFIX(free)(void* p) {
+#ifdef HEAP_CORRUPTION_CHECK
+	heap_free_checked(p);
+#else
 	free(p);
+#endif
 }
 // --------
 
@@ -1892,7 +2008,7 @@ ANDROID_ABI int PREFIX(bind)(int param0,  const struct android_sockaddr* param1,
 
 ANDROID_ABI int PREFIX(connect)(int param0,  const struct android_sockaddr* param1,  android_socklen_t param2) {
 #ifndef _WIN32
-	return connect(param0, (const void *) param1, param2);
+	return connect(param0, (const void *) param1, (socklen_t) param2);
 #else
 	return -1;
 #endif
@@ -1901,7 +2017,7 @@ ANDROID_ABI int PREFIX(connect)(int param0,  const struct android_sockaddr* para
 
 ANDROID_ABI int PREFIX(setsockopt)(int param0,  int param1,  int param2,  const void* param3,  android_socklen_t param4) {
 #ifndef _WIN32
-	return setsockopt(param0, param1, param2, param3, param4);
+	return setsockopt(param0, param1, param2, param3, (socklen_t) param4);
 #else
 	return -1;
 #endif
@@ -1917,7 +2033,7 @@ ANDROID_ABI ssize_t PREFIX(recvfrom)(int param0,  void* param1,  size_t param2, 
 
 ANDROID_ABI ssize_t PREFIX(sendto)(int param0,  const void* param1,  size_t param2,  int param3,  const struct android_sockaddr* param4,  android_socklen_t param5) {
 #ifndef _WIN32
-	return sendto(param0, param1, param2, param3, (const void *) param4, param5);
+	return sendto(param0, param1, param2, param3, (const void *) param4, (socklen_t) param5);
 #else
 	return -1;
 #endif
@@ -1926,7 +2042,7 @@ ANDROID_ABI ssize_t PREFIX(sendto)(int param0,  const void* param1,  size_t para
 
 ANDROID_ABI int PREFIX(getsockname)(int param0,  struct android_sockaddr* param1,  android_socklen_t* param2) {
 #ifndef _WIN32
-	return getsockname(param0, (const void *) param1, param2);
+	return getsockname(param0, (const void *) param1, (socklen_t *) param2);
 #else
 	return -1;
 #endif
@@ -1944,7 +2060,7 @@ ANDROID_ABI int PREFIX(shutdown)(int param0,  int param1) {
 
 ANDROID_ABI int PREFIX(accept)(int param0,  struct android_sockaddr* param1,  android_socklen_t* param2) {
 #ifndef _WIN32
-	return accept(param0, (const void *) param1, param2);
+	return accept(param0, (const void *) param1, (socklen_t *) param2);
 #else
 	return -1;
 #endif

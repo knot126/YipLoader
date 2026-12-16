@@ -51,6 +51,7 @@ CSM_FILES = [
 	'window.c',
 	'module.c',
 	'vendor/gles2.c',
+	'addrset.c',
 ]
 
 if CSM:
