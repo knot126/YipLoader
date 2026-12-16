@@ -1,5 +1,8 @@
 void *cm_find_shim(const char *name) {
-	if (!strcmp(name, "AInputEvent_getSource")) {
+	if (!strcmp(name, "__stack_chk_fail")) {
+		return &cm_shim___stack_chk_fail;
+	}
+	else if (!strcmp(name, "AInputEvent_getSource")) {
 		return &cm_shim_AInputEvent_getSource;
 	}
 	else if (!strcmp(name, "AInputEvent_getType")) {

@@ -29,7 +29,10 @@
 	#include <netdb.h>
 	#include <link.h>
 	#include <sys/mman.h>
+	#include <execinfo.h>
 #else
+	#define WIN32_LEAN_AND_MEAN
+	#include <windows.h>
 	#define PTHREAD_RECURSIVE_MUTEX_INITIALIZER_NP PTHREAD_RECURSIVE_MUTEX_INITIALIZER
 	#define PTHREAD_ERRORCHECK_MUTEX_INITIALIZER_NP PTHREAD_ERRORCHECK_MUTEX_INITIALIZER
 #endif
@@ -240,6 +243,25 @@ static struct stat cm_from_android_stat(const struct android_stat *in) {
 	return out;
 }
 
+#define CM_BACKTRACE_FRAMES 64
+
+ANDROID_ABI void PREFIX(__stack_chk_fail)(void) {
+	void *stack_frames[CM_BACKTRACE_FRAMES];
+	fprintf(stderr, "*** STACK SMASHING HAS BEEN DETECTED ***\n");
+	
+#ifndef _WIN32
+	const int num_frames = backtrace(stack_frames, CM_BACKTRACE_FRAMES);
+#else
+	const int num_frames = CaptureStackBackTrace(0, CM_BACKTRACE_FRAMES, stack_frames, NULL);
+#endif
+	
+	for (int i = 0; i < num_frames; i++) {
+		fprintf(stderr, "[% 2d] <%p>\n", i, stack_frames[i]);
+	}
+	
+	abort();
+}
+
 ANDROID_ABI int PREFIX(closedir)(DIR* param0) {
 #ifndef _WIN32
 	return closedir(param0);
@@ -310,6 +332,10 @@ struct android_tm gTimeInternal;
 
 ANDROID_ABI struct android_tm* PREFIX(gmtime)(const time_t* param0)  {
 	struct tm *t = gmtime(param0);
+	if (!t) {
+		fprintf(stderr, "[CM] system gmtime() returned NULL\n");
+		return &gTimeInternal; 
+	}
 	gTimeInternal = cm_from_system_tm(t);
 	return &gTimeInternal;
 }
@@ -328,6 +354,10 @@ ANDROID_ABI clock_t PREFIX(clock)(void)  {
 
 ANDROID_ABI struct android_tm* PREFIX(localtime)(const time_t* param0)  {
 	struct tm *t = localtime(param0);
+	if (!t) {
+		fprintf(stderr, "[CM] system localtime() returned NULL\n");
+		return &gTimeInternal;
+	}
 	gTimeInternal = cm_from_system_tm(t);
 	return &gTimeInternal;
 }
@@ -401,6 +431,10 @@ ANDROID_ABI int PREFIX(pthread_key_delete)(pthread_key_t param0) {
 // --------
 
 ANDROID_ABI int PREFIX(pthread_attr_setstacksize)(cm_pthread_attr_t* param0,  size_t stack_size)  {
+	fprintf(stderr, "[CM] pthread_attr_setstacksize stack_size=0x%x (%d KiB)\n", stack_size, stack_size >> 10);
+	if (stack_size < 0x1000000) {
+		stack_size = 0x1000000;
+	}
 	SUS(pthread_attr_setstacksize);
 	return pthread_attr_setstacksize(param0->attr, stack_size);
 }
