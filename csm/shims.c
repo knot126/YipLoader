@@ -1784,7 +1784,7 @@ ANDROID_ABI int PREFIX(select)(int param0, android_fd_set* param1, android_fd_se
 // --------
 
 ANDROID_ABI int PREFIX(gettimeofday)(struct timeval * param0,  struct timezone * param1) {
-	SUS(gettimeofday);
+	// SUS(gettimeofday);
 	return gettimeofday(param0, param1);
 }
 // --------
