@@ -2,6 +2,7 @@
 import os
 import shutil
 import sys
+import traceback
 from pathlib import Path
 
 LINUX = True
@@ -23,6 +24,23 @@ FILES = [
 	'module.c',
 ]
 
+def build_windows_resources():
+	rel = Path('RELEASE').read_text().strip()
+	info = Path('jni/yip/pc/info.rctemplate').read_text()
+	
+	version = ','.join(rel.split('.') + ['0'])
+	
+	Path('obj/info.rc').write_text(info.replace("<VERSION>", version).replace("<VERSION-RAW>", rel))
+	
+	os.system(f"i686-w64-mingw32-windres -O coff obj/info.rc obj/info.res")
+	os.system(f"i686-w64-mingw32-windres -O coff jni/yip/pc/icon.rc obj/icon.res")
+
+try:
+	build_windows_resources()
+except:
+	traceback.print_exc()
+	sys.exit()
+
 failed = 0
 
 #-Wl,-z,stack-size=1048576
@@ -38,8 +56,14 @@ if LOADER:
 			failed += 1
 	
 	if WINDOWS:
+		RES = set()
+		
+		for f in os.listdir('obj'):
+			if f.endswith('.res'):
+				RES.add(f)
+		
 		print("\n### WINDOWS LOADER ###\n")
-		if os.system(f'i686-w64-mingw32-gcc {GCC_STACK} -m32 -g -DLEAF_INCLUDE_ELF_HEADER -o build-pc/{YIPLOADER_BASE_NAME}32.exe {" ".join([f"jni/yip/" + f for f in FILES])}'):
+		if os.system(f'i686-w64-mingw32-gcc {GCC_STACK} -m32 -g -DLEAF_INCLUDE_ELF_HEADER -o build-pc/{YIPLOADER_BASE_NAME}32.exe {" ".join([f"jni/yip/" + f for f in FILES])} {" ".join([f"obj/" + f for f in RES])}'):
 			failed += 1
 
 CSM_FILES = [

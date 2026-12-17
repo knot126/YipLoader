@@ -1,0 +1,19 @@
+1 VERSIONINFO
+FILEVERSION     1,0,0,0
+PRODUCTVERSION  <VERSION>
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "080904E4"
+    BEGIN
+      VALUE "CompanyName", "Knot126"
+      VALUE "FileDescription", "The YipLoader mod loader"
+      VALUE "FileVersion", "1.0"
+      VALUE "InternalName", "yiploader"
+      VALUE "LegalCopyright", "Knot126"
+      VALUE "OriginalFilename", "YipLoader.exe"
+      VALUE "ProductName", "YipLoader"
+      VALUE "ProductVersion", "<VERSION-RAW>"
+    END
+  END
+END
