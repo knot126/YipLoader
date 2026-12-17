@@ -39,7 +39,9 @@ CMAsset *CMAssetManager_open(CMAssetManager *self, const char *filename, int mod
 	strcat(asset_path, "/assets/");
 	strcat(asset_path, filename);
 	
+#ifdef LOG_ASSET_MANAGER
 	fprintf(stderr, "[CMAssetManager] Open file at: %s\n", asset_path);
+#endif
 	
 	do {
 		errno = 0;

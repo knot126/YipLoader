@@ -123,7 +123,9 @@ typedef unsigned int        uint;
 // #undef st_mtime
 // #undef st_ctime
 
+//* TODO: These seem inaccurate.
 #if defined(__aarch64__) || (defined(__mips__) && defined(__LP64__))
+
 #define __STAT64_BODY \
 unsigned long st_dev; \
 unsigned long st_ino; \
@@ -147,6 +149,7 @@ unsigned int __unused4; \
 unsigned int __unused5; \
 
 #elif defined(__mips__) && !defined(__LP64__)
+
 #define __STAT64_BODY \
 unsigned int st_dev; \
 unsigned int __pad0[3]; \
@@ -169,6 +172,7 @@ unsigned int __pad2; \
 unsigned long long st_blocks; \
 
 #elif defined(__x86_64__)
+
 #define __STAT64_BODY \
 unsigned long st_dev; \
 unsigned long st_ino; \
@@ -213,10 +217,12 @@ unsigned long long st_ino; \
 
 #endif
 
-struct android_stat { __STAT64_BODY };
-struct android_stat64 { __STAT64_BODY };
+struct __attribute__((packed)) android_stat { __STAT64_BODY };
+struct __attribute__((packed)) android_stat64 { __STAT64_BODY };
 
 #undef __STAT64_BODY
+
+
 
 typedef struct android_fd_set android_fd_set;
 struct android_dl_phdr_info;

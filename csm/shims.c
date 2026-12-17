@@ -23,6 +23,7 @@
 #include <sys/time.h>
 #include <sys/stat.h>
 #include <fcntl.h>
+#include <stddef.h>
 
 #ifndef _WIN32
 	#include <dlfcn.h>
@@ -1207,7 +1208,7 @@ ANDROID_ABI int PREFIX(ftruncate)(int param0,  off_t param1) {
 }
 // --------
 
-#define HEAP_CORRUPTION_CHECK
+// #define HEAP_CORRUPTION_CHECK
 
 // #include "addrset.h"
 
@@ -1426,10 +1427,14 @@ ANDROID_ABI int PREFIX(fputs)(const char *  param0,  FILE *  param1) {
 }
 // --------
 
+FILE *progression;
+
 ANDROID_ABI size_t PREFIX(fread)(void *  param0,  size_t param1,  size_t param2,  FILE *  param3) {
 	TRACE(fread);
 	size_t res = fread(param0, param1, param2, param3);
-	// fprintf(stderr, "[CM] fread(<%p>, %zu, %zu, <%p>) = %u\n", param0, param1, param2, param3, res);
+	// if (param3 == progression) {
+	// 	fprintf(stdout, "[CM] fread(<%p>, %zu, %zu, <%p>) = %u\n", param0, param1, param2, param3, res);
+	// }
 	return res;
 }
 // --------
@@ -1473,7 +1478,10 @@ ANDROID_ABI int PREFIX(getc)(FILE * param0) {
 ANDROID_ABI FILE *PREFIX(fopen)(const char *  param0,  const char *  param1) {
 	TRACE(fopen);
 	FILE *file = fopen(param0, param1);
-	// fprintf(stderr, "[CM] fopen(%s, %s) = %p (errno=%d)\n", param0, param1, file, errno);
+	fprintf(stderr, "[CM] fopen(%s, %s) = %p (errno=%d)\n", param0, param1, file, errno);
+	// if (strstr(param0, "progression.xml")) {
+	// 	progression = file;
+	// }
 	return file;
 }
 // --------
@@ -2114,7 +2122,7 @@ ANDROID_ABI int32_t PREFIX(ANativeWindow_setBuffersGeometry)(ANativeWindow* wind
 ANDROID_ABI AAsset* PREFIX(AAssetManager_open)(AAssetManager* mgr, const char* filename, int mode) {
 	TRACE(AAssetManager_open);
 	// return AAssetManager_open(mgr, filename, mode);
-	UNKNOWN_FUNC(AAssetManager_open);
+	// UNKNOWN_FUNC(AAssetManager_open);
 	return (AAsset *) CMAssetManager_open((CMAssetManager *) mgr, filename, mode);
 }
 // --------
@@ -2122,7 +2130,7 @@ ANDROID_ABI AAsset* PREFIX(AAssetManager_open)(AAssetManager* mgr, const char* f
 ANDROID_ABI void PREFIX(AAsset_close)(AAsset* asset) {
 	TRACE(AAsset_close);
 	// AAsset_close(asset);
-	UNKNOWN_FUNC(AAsset_close);
+	// UNKNOWN_FUNC(AAsset_close);
 	CMAsset_close((CMAsset *) asset);
 }
 // --------
@@ -2130,7 +2138,7 @@ ANDROID_ABI void PREFIX(AAsset_close)(AAsset* asset) {
 ANDROID_ABI int PREFIX(AAsset_openFileDescriptor)(AAsset* asset, off_t* outStart, off_t* outLength) {
 	TRACE(AAsset_openFileDescriptor);
 	// return AAsset_openFileDescriptor(asset, outStart, outLength);
-	UNKNOWN_FUNC(AAsset_openFileDescriptor);
+	// UNKNOWN_FUNC(AAsset_openFileDescriptor);
 	return CMAsset_openFileDescriptor((CMAsset *) asset, outStart, outLength);
 }
 // --------
@@ -2216,7 +2224,7 @@ ANDROID_ABI int PREFIX(gettimeofday)(struct timeval * param0,  struct timezone *
 
 ANDROID_ABI int PREFIX(stat)(const char* param0,  struct android_stat* param1) {
 	TRACE(stat);
-#if 0
+#if 1
 	SUS(stat);
 	struct stat s;
 	int ret = stat(param0, &s);
@@ -2228,7 +2236,7 @@ ANDROID_ABI int PREFIX(stat)(const char* param0,  struct android_stat* param1) {
 }
 // --------
 
-ANDROID_ABI int PREFIX(fstat)(int param0,  struct android_stat* param1) {
+ANDROID_ABI int PREFIX(fstat)(int param0, struct android_stat* param1) {
 	TRACE(fstat);
 #if 0
 	SUS(fstat);
@@ -2237,7 +2245,12 @@ ANDROID_ABI int PREFIX(fstat)(int param0,  struct android_stat* param1) {
 	*param1 = cm_from_system_stat(&s);
 	return ret;
 #else
-	return fstat(param0, (void *)param1);
+	struct stat s;
+	int ret = fstat(param0, &s);
+	*param1 = cm_from_system_stat(&s);
+	size_t val = offsetof(struct android_stat, st_size);
+	fprintf(stderr, "[CM] stat size = %lld (0x%x)\n", param1->st_size, val);
+	return ret;
 #endif
 }
 // --------
