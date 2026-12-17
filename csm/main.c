@@ -5,6 +5,11 @@
 #include <ctype.h>
 #include <unistd.h>
 
+#ifdef _WIN32
+#include <fcntl.h>
+#include <stdio.h>
+#endif
+
 #include "module.h" // Copied from YipLoader
 #include "android/android.h"
 #include "asset_manager.h"
@@ -84,6 +89,10 @@ char *concatdup(const char *a, const char *b) {
 }
 
 int cm_init(struct android_app *self, const char *basePath) {
+#ifdef _WIN32
+	_set_fmode(_O_BINARY);
+#endif
+	
 	if (!glfwInit()) {
 		fprintf(stderr, "[CM] glfw init failed!\n");
 		return 1;

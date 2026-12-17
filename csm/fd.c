@@ -75,5 +75,46 @@ int CMFDT_init(void) {
 }
 
 int CMFD_open(const char *path, int flags) {
+	int access_mode = flags & CMO_ACCMODE;
+	int append = flags & CMO_APPEND;
 	
+	const char *mode = "rb";
+	
+	switch (access_mode) {
+		case CMO_RDONLY: break;
+		case CMO_WRONLY: mode = "wb";
+		case CMO_RDWR:   if (append) { mode = "ab" } else { mode = "rb+" } break;
+	}
+	
+	FILE *f = fopen(path, mode);
+	
+	if (!f) {
+		return -1;
+	}
+	
+	int fd = CMFileDescriptorTable_nextFd(gFDT, f);
+	
+	if (fd == -1) {
+		fclose(f);
+	}
+	
+	return fd;
+}
+
+void CMFD_close(int fd) {
+	FILE *f = CMFileDescriptorTable_getAsFile(fd);
+	
+	if (f) {
+		fclose(f);
+	}
+}
+
+FILE *CMFD_fdopen(int fd, const char *mode) {
+	FILE *f = CMFileDescriptorTable_getAsFile(fd)
+	
+	if (!f) {
+		return -1;
+	}
+	
+	FILE *f = freopen(f, mode);
 }
