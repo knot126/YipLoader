@@ -35,8 +35,13 @@ void cm_process_mouse_button(GLFWwindow *window, int button, int action, int mod
 void cm_process_mouse_position(GLFWwindow *window, double x, double y) {
 	CMWindow *self = glfwGetWindowUserPointer(window);
 	
-	float scaleX, scaleY;
-	glfwGetWindowContentScale(window, &scaleX, &scaleY);
+	int winX = 0, winY = 0;
+	int fbX = 0, fbY = 0;
+	glfwGetWindowSize(window, &winX, &winY);
+	glfwGetFramebufferSize(window, &fbX, &fbY);
+	
+	float scaleX = (float)fbX / (float)winX;
+	float scaleY = (float)fbY / (float)winY;
 	
 	self->fakeTouchEvent.x = scaleX * x;
 	self->fakeTouchEvent.y = scaleY * y;

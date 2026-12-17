@@ -5,6 +5,10 @@
 #include <ctype.h>
 #include <unistd.h>
 
+#ifdef __linux__
+#include <fpu_control.h>
+#endif
+
 #ifdef _WIN32
 #include <fcntl.h>
 #include <stdio.h>
@@ -89,6 +93,19 @@ char *concatdup(const char *a, const char *b) {
 }
 
 int cm_init(struct android_app *self, const char *basePath) {
+	uint16_t cw = 0x37f;
+#ifdef __linux__
+	_FPU_GETCW(cw);
+	fprintf(stderr, "[CM] _FPU_GETCW() = %x\n", cw);
+	
+	// uint32_t ssecw = 0;
+	// __asm__ ("ldmxcsr %0" : : "m" (*&ssecw));
+#endif
+#ifdef __i386__
+	__asm__ ("fldcw %0" : : "m" (*&cw));
+	
+#endif
+	
 #ifdef _WIN32
 	_set_fmode(_O_BINARY);
 #endif

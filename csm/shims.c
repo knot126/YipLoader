@@ -831,7 +831,10 @@ ANDROID_ABI double PREFIX(strtod)(const char* param0,  char** param1) {
 }
 // --------
 
-#ifdef _WIN32
+
+#define INTERNAL_RAND48
+
+#ifdef INTERNAL_RAND48
 typedef struct Rand48Impl {
 	uint64_t n; // seed value
 	uint64_t a;
@@ -843,7 +846,7 @@ Rand48Impl gRand48;
 
 ANDROID_ABI void PREFIX(srand48)(long param0) {
 	TRACE(srand48);
-#ifndef _WIN32
+#ifndef INTERNAL_RAND48
 	srand48(param0);
 #else
 	gRand48.n = (((uint64_t) param0) << 16) | 0x330E;
@@ -879,11 +882,11 @@ ANDROID_ABI void PREFIX(qsort)(void * param0,  size_t param1,  size_t param2,  i
 
 ANDROID_ABI long PREFIX(lrand48)(void) {
 	TRACE(lrand48);
-#ifndef _WIN32
+#ifndef INTERNAL_RAND48
 	return lrand48();
 #else
 	gRand48.n = (gRand48.a * gRand48.n + gRand48.c) & 0xffffffffffffL;
-	return (long) gRand48.n;
+	return (long) (gRand48.n & 0x7fffffff);
 #endif
 }
 // --------
@@ -1426,7 +1429,7 @@ ANDROID_ABI int PREFIX(fputs)(const char *  param0,  FILE *  param1) {
 ANDROID_ABI size_t PREFIX(fread)(void *  param0,  size_t param1,  size_t param2,  FILE *  param3) {
 	TRACE(fread);
 	size_t res = fread(param0, param1, param2, param3);
-	fprintf(stderr, "[CM] fread(<%p>, %zu, %zu, <%p>) = %u\n", param0, param1, param2, param3, res);
+	// fprintf(stderr, "[CM] fread(<%p>, %zu, %zu, <%p>) = %u\n", param0, param1, param2, param3, res);
 	return res;
 }
 // --------
@@ -1443,14 +1446,14 @@ ANDROID_ABI void PREFIX(clearerr)(FILE * param0) {
 }
 // --------
 
-ANDROID_ABI FILE *PREFIX(fdopen)(int param0,  const char * param1) {
-	char mode[strlen(param1) + 2];
-	strcpy(mode, param1);
-	strcat(mode, "b");
-	
+ANDROID_ABI FILE *PREFIX(fdopen)(int param0,  const char * mode) {
 	TRACE(fdopen);
+	// char mode[strlen(param1) + 2];
+	// strcpy(mode, param1);
+	// strcat(mode, "b");
+	
 	FILE *file = fdopen(param0, mode);
-	fprintf(stderr, "[CM] fdopen(%d, %s) = <%p>\n", param0, param1, file);
+	// fprintf(stderr, "[CM] fdopen(%d, %s) = <%p>\n", param0, param1, file);
 	return file;
 }
 // --------
@@ -1470,7 +1473,7 @@ ANDROID_ABI int PREFIX(getc)(FILE * param0) {
 ANDROID_ABI FILE *PREFIX(fopen)(const char *  param0,  const char *  param1) {
 	TRACE(fopen);
 	FILE *file = fopen(param0, param1);
-	fprintf(stderr, "[CM] fopen(%s, %s) = %p (errno=%d)\n", param0, param1, file, errno);
+	// fprintf(stderr, "[CM] fopen(%s, %s) = %p (errno=%d)\n", param0, param1, file, errno);
 	return file;
 }
 // --------
