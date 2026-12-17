@@ -29,6 +29,7 @@ const char *cm_detours[] = {
 	"_ZN23QiAudioDeviceOpenSlImpl6attachEP7QiAudio",
 	"_ZN6Player7decryptEPci",
 	"_ZN6Player7encryptEPci",
+	"_ZN8QiScript5errorERK8QiString",
 	NULL,
 };
 
@@ -151,3 +152,6 @@ ANDROID_ABI void _ZN19QiAudioDeviceOpenSl10setEnabledEb(QiAudioDeviceOpenSl *sel
 // but if it's related to an underlying bug I'd obviously like to fix that.
 ANDROID_ABI void _ZN6Player7decryptEPci() {}
 ANDROID_ABI void _ZN6Player7encryptEPci() {}
+
+// Windows breaks on Lua in this function, please fix this
+ANDROID_ABI void _ZN8QiScript5errorERK8QiString() {}
