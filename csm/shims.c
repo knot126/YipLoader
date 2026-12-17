@@ -1205,9 +1205,8 @@ ANDROID_ABI int PREFIX(sched_yield)(void) {
 }
 // --------
 
+#if USE_SYSTEM_SETJMP
 ANDROID_ABI int PREFIX(setjmp)(jmp_buf param0) {
-	// return setjmp(param0);
-	// SUS(setjmp);
 	return setjmp(param0);
 }
 // --------
@@ -1219,6 +1218,7 @@ ANDROID_ABI void PREFIX(longjmp)(jmp_buf param0,  int param1) {
 	// abort();
 	longjmp(param0, param1);
 }
+#endif
 // --------
 
 ANDROID_ABI int PREFIX(fseek)(FILE * param0,  long param1,  int param2) {

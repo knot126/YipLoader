@@ -57,6 +57,16 @@ void *cm_library_lookup(struct Leaf *self, void *handle, const char *symbol) {
 		extern const short _toupper_tab_[];
 		return (void *) &_toupper_tab_;
 	}
+#ifndef USE_SYSTEM_SETJMP
+	else if (!strcmp(symbol, "setjmp")) {
+		int CM_setjmp(long env[]);
+		return &CM_setjmp;
+	}
+	else if (!strcmp(symbol, "longjmp")) {
+		void CM_longjmp(long env[], int value);
+		return &CM_longjmp;
+	}
+#endif
 	
 	return NULL;
 }

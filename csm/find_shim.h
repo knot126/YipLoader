@@ -380,9 +380,6 @@ void *cm_find_shim(const char *name) {
 	else if (!strcmp(name, "clock")) {
 		return &cm_shim_clock;
 	}
-	else if (!strcmp(name, "setjmp")) {
-		return &cm_shim_setjmp;
-	}
 	else if (!strcmp(name, "strcspn")) {
 		return &cm_shim_strcspn;
 	}
@@ -401,9 +398,14 @@ void *cm_find_shim(const char *name) {
 	else if (!strcmp(name, "memcmp")) {
 		return &cm_shim_memcmp;
 	}
+#ifdef USE_SYSTEM_SETJMP
+	else if (!strcmp(name, "setjmp")) {
+		return &cm_shim_setjmp;
+	}
 	else if (!strcmp(name, "longjmp")) {
 		return &cm_shim_longjmp;
 	}
+#endif
 	else if (!strcmp(name, "strcoll")) {
 		return &cm_shim_strcoll;
 	}

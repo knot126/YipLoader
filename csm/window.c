@@ -74,10 +74,8 @@ void cm_process_window_focus(GLFWwindow *window, int focused) {
 		self->app->onAppCmd(self->app, APP_CMD_TERM_WINDOW);
 	}
 #else
-	if (!focused) {
-		self->app->onAppCmd(self->app, APP_CMD_LOST_FOCUS);
-		self->app->onAppCmd(self->app, APP_CMD_GAINED_FOCUS);
-	}
+	self->app->onAppCmd(self->app, APP_CMD_LOST_FOCUS);
+	self->app->onAppCmd(self->app, APP_CMD_GAINED_FOCUS);
 #endif
 }
 
