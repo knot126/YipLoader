@@ -1,4 +1,5 @@
 #include "asset_manager.h"
+#include "util.h"
 
 #include <stdio.h>
 #include <unistd.h>
@@ -40,7 +41,7 @@ CMAsset *CMAssetManager_open(CMAssetManager *self, const char *filename, int mod
 	strcat(asset_path, filename);
 	
 #ifdef LOG_ASSET_MANAGER
-	fprintf(stderr, "[CMAssetManager] Open file at: %s\n", asset_path);
+	Log("Asset Manager", "Open file at: %s", asset_path);
 #endif
 	
 	do {

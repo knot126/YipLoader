@@ -5,6 +5,7 @@
 
 #include "android/android.h"
 #include "asset_manager.h"
+#include "util.h"
 
 #define MA_NO_CUSTOM
 #define MA_NO_DECODING
@@ -29,7 +30,7 @@ const char *cm_detours[] = {
 	"_ZN23QiAudioDeviceOpenSlImpl6attachEP7QiAudio",
 	"_ZN6Player7decryptEPci",
 	"_ZN6Player7encryptEPci",
-	"_ZN8QiScript5errorERK8QiString",
+	// "_ZN8QiScript5errorERK8QiString",
 	NULL,
 };
 
@@ -111,16 +112,14 @@ void cm_audio_attach(MinAudioImpl *self, void *audio) {
 	self->config.pUserData = self;
 	
 	if ((error = ma_device_init(NULL, &self->config, &self->device)) != MA_SUCCESS) {
-		fprintf(stderr, "[MinAudioImpl] ma_device_init() failed (error %d)\n", error);
+		Log("MinAudioImpl", "ma_device_init() failed (error %d)", error);
 		return;
 	}
 	
 	if ((error = ma_device_start(&self->device)) != MA_SUCCESS) {
-		fprintf(stderr, "[MinAudioImpl] ma_device_start() failed (error %d)\n", error);
+		Log("MinAudioImpl", "ma_device_start() failed (error %d)", error);
 		ma_device_uninit(&self->device);
 	}
-	
-	fprintf(stderr, "[MinAudioImpl] device.playback.name=%s\n", self->device.playback.name);
 }
 
 void cm_audio_detach(MinAudioImpl *self) {
@@ -154,4 +153,4 @@ ANDROID_ABI void _ZN6Player7decryptEPci() {}
 ANDROID_ABI void _ZN6Player7encryptEPci() {}
 
 // Windows breaks on Lua in this function, please fix this
-ANDROID_ABI void _ZN8QiScript5errorERK8QiString() {}
+// ANDROID_ABI void _ZN8QiScript5errorERK8QiString() {}

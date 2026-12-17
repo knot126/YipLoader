@@ -43,6 +43,7 @@ if LOADER:
 			failed += 1
 
 CSM_FILES = [
+	'util.c',
 	'main.c',
 	'shims.c',
 	'asset_manager.c',
