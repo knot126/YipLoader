@@ -120,19 +120,26 @@ CMWindow *CMWindow_create(int x, int y, const char *fallbackTitle, struct androi
 }
 
 float CMWindow_getX(CMWindow *self) {
-	float scale;
+	/*float scale;
 	int size;
 	glfwGetWindowContentScale(self->window, &scale, NULL);
 	glfwGetWindowSize(self->window, &size, NULL);
-	return (scale * (float)size);
+	return (scale * (float)size);*/
+	int size;
+	glfwGetFramebufferSize(self->window, &size, NULL);
+	return (float) size;
 }
 
 float CMWindow_getY(CMWindow *self) {
+	/*
 	float scale;
 	int size;
 	glfwGetWindowContentScale(self->window, NULL, &scale);
 	glfwGetWindowSize(self->window, NULL, &size);
-	return (scale * (float)size);
+	return (scale * (float)size);*/
+	int size;
+	glfwGetFramebufferSize(self->window, NULL, &size);
+	return (float) size;
 }
 
 void CMWindow_makeContextCurrent(CMWindow *self) {
