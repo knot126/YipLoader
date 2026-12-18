@@ -49,6 +49,13 @@ void *YipLoader_Module_FindSymbol(Module *self, const char *name) {
 		if (module) {
 			return GetProcAddress(module, name);
 		}
+		else {
+#ifndef _WIN32
+			Error("Error finding symbol: %s", dlerror());
+#else
+			Error("Error finding symbol: 0x%08X", GetLastError());
+#endif
+		}
 #endif
 	}
 	else if (self->handle) {
@@ -57,6 +64,14 @@ void *YipLoader_Module_FindSymbol(Module *self, const char *name) {
 #else
 		void *addr = GetProcAddress(self->handle, name);
 #endif
+		
+		if (!addr) {
+#ifndef _WIN32
+			Error("Error finding symbol: %s", dlerror());
+#else
+			Error("Error finding symbol: 0x%08X", GetLastError());
+#endif
+		}
 		
 		return addr;
 	}

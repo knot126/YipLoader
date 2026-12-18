@@ -263,9 +263,14 @@ void *YipAllocate(YipMemoryRegion region, size_t size) {
 	if (ptr) { \
 		*ptr = (void *) &SYM; \
 	} \
+	else { \
+		LogW("Couldn't load symbol %s (at <%p>) into mod's function table: %s", #SYM, &SYM, YipLoader_Module_GetLastError()); \
+	} \
 }
 
 void YipLoader_FillFunctionPointers(Module *mod) {
+	LogI("Module *mod = %p;", mod);
+	
 	FILL(YipLookupSymbol);
 	FILL(YipHookFunction);
 	FILL(YipHookFunctionAt);

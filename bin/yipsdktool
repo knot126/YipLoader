@@ -48,7 +48,9 @@ def create():
 	os.makedirs(f"jni/{name}", exist_ok=True)
 	
 	Path(f"jni/{name}/mod_info.c").write_text(f"""// Automatically generated information about this modification.
+#define YIPLOADER_NO_FUNCTION_POINTERS
 #include <yiploader/yiploader.h>
+#undef YIPLOADER_NO_FUNCTION_POINTERS
 
 YipModInfo yiploader_version = {{
 	.name = "YipLoader",

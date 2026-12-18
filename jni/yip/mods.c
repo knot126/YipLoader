@@ -242,6 +242,8 @@ const char *YipLoader_LoadMods(void) {
 	// Get the number of mods
 	mods_count = YipLoader_CountMods();
 	
+	LogI("Loading %zx mods", mods_count);
+	
 	// Allocate a buffer large enough to hold the mod pointers
 	mods = malloc(mods_count * sizeof *mods);
 	
