@@ -32,7 +32,7 @@
 #include <stdbool.h>
 
 typedef struct YipLoader_LinearAllocator {
-	void *block;
+	uint8_t *block;
 	size_t size;
 	bool backwards;
 } YipLoader_LinearAllocator;

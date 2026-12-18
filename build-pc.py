@@ -64,7 +64,7 @@ if LOADER:
 				RES.add(f)
 		
 		print("\n### WINDOWS LOADER ###\n")
-		if os.system(f'i686-w64-mingw32-gcc {GCC_STACK} -m32 -g -DLEAF_INCLUDE_ELF_HEADER -o build-pc/{YIPLOADER_BASE_NAME}32.exe {" ".join([f"jni/yip/" + f for f in FILES])} {" ".join([f"obj/" + f for f in RES])}'):
+		if os.system(f'i686-w64-mingw32-gcc {GCC_STACK} -m32 -mwindows -g -DLEAF_INCLUDE_ELF_HEADER -o build-pc/{YIPLOADER_BASE_NAME}32.exe {" ".join([f"jni/yip/" + f for f in FILES])} {" ".join([f"obj/" + f for f in RES])}'):
 			failed += 1
 
 CSM_FILES = [

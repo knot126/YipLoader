@@ -261,7 +261,7 @@ void *YipAllocate(YipMemoryRegion region, size_t size) {
 #define FILL(SYM) { \
 	void **ptr = YipLoader_Module_FindSymbol(mod, #SYM); \
 	if (ptr) { \
-		*ptr = &SYM; \
+		*ptr = (void *) &SYM; \
 	} \
 }
 

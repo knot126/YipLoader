@@ -215,7 +215,7 @@ void YipLoader_InitMods(void) {
 	for (size_t i = 0; i < mods_count; i++) {
 		Module *mod = mods[i]->handle;
 		
-		YipModInitFunc mod_init = YipLoader_Module_FindSymbol(mod, "mod_init");
+		YipModInitFunc mod_init = (YipModInitFunc) YipLoader_Module_FindSymbol(mod, "mod_init");
 		
 		if (mod_init) {
 			YipModInit *init_info = malloc(sizeof *init_info);

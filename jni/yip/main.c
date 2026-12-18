@@ -70,7 +70,7 @@ void android_main(struct android_app *app) {
 	}
 	
 	// Get main func and call
-	AndroidMainFunc func = LeafSymbolAddr(gLeaf, "android_main");
+	AndroidMainFunc func = (AndroidMainFunc) LeafSymbolAddr(gLeaf, "android_main");
 	
 	if (!func) {
 		YipLoader_FatalError("Could not find symbol android_main");

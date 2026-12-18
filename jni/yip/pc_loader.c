@@ -143,15 +143,15 @@ const char *YipLoader_LoadCompatibilityModule(void) {
 		YipLoader_FatalError("Compatibility module failed to load. %s", YipLoader_Module_GetLastError());
 	}
 	
-	gLeaf->dl_open = YipLoader_Module_FindSymbol(gCompatibilityModuleHandle, "cm_library_open");
-	gLeaf->dl_sym = YipLoader_Module_FindSymbol(gCompatibilityModuleHandle, "cm_library_lookup");
-	gLeaf->dl_close = YipLoader_Module_FindSymbol(gCompatibilityModuleHandle, "cm_library_close");
+	gLeaf->dl_open = (LeafDlopenFunction) YipLoader_Module_FindSymbol(gCompatibilityModuleHandle, "cm_library_open");
+	gLeaf->dl_sym = (LeafDlsymFunction) YipLoader_Module_FindSymbol(gCompatibilityModuleHandle, "cm_library_lookup");
+	gLeaf->dl_close = (LeafDlcloseFunction) YipLoader_Module_FindSymbol(gCompatibilityModuleHandle, "cm_library_close");
 	
 	if (!gLeaf->dl_open || !gLeaf->dl_sym || !gLeaf->dl_close) {
 		YipLoader_FatalError("The compatibility module is missing the cm_library_open, cm_library_lookup, and/or cm_library_close function. Make sure the compatiblity module is actually a compatibility module.");
 	}
 	
-	YipCsmInitFunc cm_init = YipLoader_Module_FindSymbol(gCompatibilityModuleHandle, "cm_init");
+	YipCsmInitFunc cm_init = (YipCsmInitFunc) YipLoader_Module_FindSymbol(gCompatibilityModuleHandle, "cm_init");
 	
 	if (cm_init) {
 		int status = cm_init(gApp, gBasePath);

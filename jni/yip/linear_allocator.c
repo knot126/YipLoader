@@ -34,7 +34,7 @@ void YipLoader_LinearAllocator_Init(YipLoader_LinearAllocator *self, void *block
 	self->backwards = backwards;
 	
 	if (backwards) {
-		self->block = block + size;
+		self->block = ((uint8_t *) block) + size;
 	}
 	else {
 		self->block = block;
