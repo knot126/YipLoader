@@ -47,13 +47,14 @@ failed = 0
 #-Wl,-z,stack-size=1048576
 #-Wl,--stack,16777216
 # clang -mstackrealign
+# -mstack-alignment=16
 
 GCC_STACK = "-mpreferred-stack-boundary=4 -mincoming-stack-boundary=2 -Xlinker --stack -Xlinker 0x100000,0x100000"
 
 if LOADER:
 	if LINUX:
 		print("\n### LINUX LOADER ###\n")
-		if os.system(f'clang -rdynamic -mstack-alignment=16 -m32 -g -Wall -Wpedantic -o build-pc/{YIPLOADER_BASE_NAME}32 {" ".join([f"jni/yip/" + f for f in FILES])}'):
+		if os.system(f'clang -rdynamic -m32 -g -Wall -Wpedantic -o build-pc/{YIPLOADER_BASE_NAME}32 {" ".join([f"jni/yip/" + f for f in FILES])}'):
 			failed += 1
 	
 	if WINDOWS:

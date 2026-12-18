@@ -31,7 +31,7 @@
 #include "util.h"
 #include "module.h"
 #include "arch.h"
-#include "yiploader.h"
+#include "yiploader_internal.h"
 
 #include <stdlib.h>
 #include <string.h>

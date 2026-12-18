@@ -90,20 +90,9 @@ typedef void (*YipModDestroyFunc)(void);
 typedef int (*YipCsmInitFunc)(struct android_app *app, const char *basePath);
 typedef void (*YipCsmDestroyFunc)(void);
 
-// Find the loaded address of a symbol given its name.
-void *YipLookupSymbol(const char *symbol);
-
-// Function hooking. Please note that replacement works only on ARM platforms.
-// Use the alternative Detours API for something like that on all platforms.
-void *YipHookFunction(const char *symbol, void *hook, bool replace);
-void *YipHookFunctionAt(size_t vaddr, void *hook, bool replace);
-void *YipHookFunctionPointer(void *funcptr, void *hook, bool replace);
-
-// Raw patching
-bool YipPatch(size_t vaddr, YipBuffer buffer);
-bool YipPatchv2(size_t vaddr, YipBuffer buffer, YipBuffer *original);
-
-// Allocate memory inside the special near regions.
-void *YipAllocate(YipMemoryRegion region, size_t size);
+#ifndef YIPLOADER_NO_FUNCTION_POINTERS
+#define YIP_STUB_EXTERNAL extern
+#include "yipstub.h"
+#endif
 
 #endif

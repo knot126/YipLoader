@@ -12,12 +12,16 @@
 #ifndef __YIPSTUB_H
 #define __YIPSTUB_H
 
-void *(*YipLookupSymbol)(const char *symbol);
-void *(*YipHookFunction)(const char *symbol, void *hook, bool replace);
-void *(*YipHookFunctionAt)(size_t vaddr, void *hook, bool replace);
-void *(*YipHookFunctionPointer)(void *funcptr, void *hook, bool replace);
-bool  (*YipPatch)(size_t vaddr, YipBuffer buffer);
-bool  (*YipPatchv2)(size_t vaddr, YipBuffer buffer, YipBuffer *original);
-void *(*YipAllocate)(YipMemoryRegion region, size_t size);
+#ifndef YIP_STUB_EXTERNAL
+#define YIP_STUB_EXTERNAL
+#endif
+
+YIP_STUB_EXTERNAL void *(*YipLookupSymbol)(const char *symbol);
+YIP_STUB_EXTERNAL void *(*YipHookFunction)(const char *symbol, void *hook, bool replace);
+YIP_STUB_EXTERNAL void *(*YipHookFunctionAt)(size_t vaddr, void *hook, bool replace);
+YIP_STUB_EXTERNAL void *(*YipHookFunctionPointer)(void *funcptr, void *hook, bool replace);
+YIP_STUB_EXTERNAL bool  (*YipPatch)(size_t vaddr, YipBuffer buffer);
+YIP_STUB_EXTERNAL bool  (*YipPatchv2)(size_t vaddr, YipBuffer buffer, YipBuffer *original);
+YIP_STUB_EXTERNAL void *(*YipAllocate)(YipMemoryRegion region, size_t size);
 
 #endif // __YIPSTUB_H

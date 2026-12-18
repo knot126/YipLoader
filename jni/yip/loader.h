@@ -29,7 +29,7 @@
 
 #include "extern/leaf.h"
 #include "linear_allocator.h"
-#include "yiploader.h"
+#include "yiploader_internal.h"
 
 /* Globals */
 extern struct android_app *gApp;

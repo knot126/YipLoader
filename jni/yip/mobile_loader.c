@@ -36,7 +36,7 @@
 #include "util.h"
 #include "arch.h"
 #include "loader.h"
-#include "yiploader.h"
+#include "yiploader_internal.h"
 
 #ifdef ANDROID
 #include "jnistuff.h"

@@ -34,7 +34,7 @@
 #include "loader.h"
 #include "util.h"
 #include "module.h"
-#include "yiploader.h"
+#include "yiploader_internal.h"
 
 /// @section leafhook_setup
 #ifdef ANDROID // LeafHook is deprecated and only used on Android

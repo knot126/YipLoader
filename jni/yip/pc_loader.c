@@ -38,7 +38,7 @@
 #include "util.h"
 #include "arch.h"
 #include "loader.h"
-#include "yiploader.h"
+#include "yiploader_internal.h"
 
 /* Shim-wide globals. They are kept here since they are used here most. */
 struct android_app *gApp;
