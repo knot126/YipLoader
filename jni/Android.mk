@@ -7,10 +7,12 @@ LOCAL_MODULE    := YipLoader
 LOCAL_SRC_FILES := \
 	yip/main.c \
 	yip/util.c \
-	yip/loader.c \
+	yip/mobile_loader.c \
 	yip/jnistuff.c \
 	yip/apkiter.c \
 	yip/yiploader.c \
+	yip/mods.c \
+	yip/module.c \
 	yip/linear_allocator.c
 LOCAL_LDLIBS     := -ldl -llog -landroid
 LOCAL_STATIC_LIBRARIES := android_native_app_glue

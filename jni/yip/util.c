@@ -24,6 +24,15 @@
  * SOFTWARE.
  */
 
+#include <stdlib.h>
+#include <stdio.h>
+#include "log.h"
+
+#ifdef _WIN32
+	#define WIN32_LEAN_AND_MEAN
+	#include <windows.h>
+#endif
+
 #ifdef ANDROID
 
 #include <dlfcn.h>
@@ -87,3 +96,21 @@ int YipLoader_GetAppSDK(void) {
 }
 
 #endif
+
+#define MAX_FATAL_ERROR_MESSAGE_SIZE 2048
+
+void YipLoader_FatalError(const char *format, ...) {
+	char fatal_error_buf[MAX_FATAL_ERROR_MESSAGE_SIZE];
+	va_list args;
+	va_start(args, format);
+	vsnprintf(fatal_error_buf, MAX_FATAL_ERROR_MESSAGE_SIZE, format, args);
+	va_end(args);
+	
+#ifdef _WIN32
+	MessageBoxExA(NULL, fatal_error_buf, "RipLoader (YipLoader Error)", MB_OK | MB_ICONERROR, 0);
+#else
+	LogF("%s", fatal_error_buf);
+#endif
+	
+	exit(EXIT_FAILURE);
+}

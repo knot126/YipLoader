@@ -1,5 +1,6 @@
 /**
- * Handle loading the target game (using Leaf), built-in modules and extensions.
+ * Handle loading the target game (using Leaf) and the compatibility module if
+ * on PC.
  * 
  * -----------------------------------------------------------------------------
  * 
@@ -41,9 +42,6 @@ extern char *gPackageCodePath;
 extern char *gBasePath;
 #endif
 extern char *gGameName;
-#ifdef ANDROID
-extern YipModInfo *gModChain;
-#endif
 extern YipLoader_LinearAllocator gPreSegmentAllocator;
 extern YipLoader_LinearAllocator gPostSegmentAllocator;
 
@@ -55,4 +53,3 @@ void YipLoader_Release(void);
 /* Load game */
 const char *YipLoader_LoadGame(void);
 const char *YipLoader_PostLoadGame(void);
-const char *YipLoader_LoadMods(void);

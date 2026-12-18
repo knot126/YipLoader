@@ -4,7 +4,7 @@
 #ifdef ANDROID
 
 #include <android_native_app_glue.h>
-#include <asset_manager.h>
+#include <android/asset_manager.h>
 
 #else
 

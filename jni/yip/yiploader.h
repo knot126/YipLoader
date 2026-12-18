@@ -10,7 +10,16 @@
 #endif
 
 #include <stdint.h>
+#include <stddef.h>
 #include "extern/leaf.h"
+
+#ifndef ANDROID
+#define called_from_game __attribute__((sysv_abi))
+#else
+#define called_from_game
+#endif
+
+#define calls_into_game called_from_game
 
 struct android_app;
 
@@ -25,10 +34,8 @@ typedef struct YipBuffer {
 #define YipDestroyBuffer(BUFFER) (free((BUFFER).data))
 
 /**
- * Mod info for v1 mods. This type is only supported on android and is loaded
- * with the system linker.
+ * Mod info for v1 mods.
  */
-#ifdef ANDROID
 typedef struct YipModInfo YipModInfo;
 
 typedef struct YipModInfo {
@@ -43,48 +50,8 @@ typedef struct YipModInfo {
 	YipModInfo *next; // Next mod in the chain
 	
 	/* YipLoader internal */
-	void *dl_handle;
+	void *handle;
 } YipModInfo;
-#endif
-
-/**
- * Mod info for v2 mods. This type is supported on all platforms and is loaded
- * with Leaf.
- */
-typedef struct YipModInfov2 YipModInfov2;
-
-typedef struct YipModInfov2 {
-	const char *id; // Unique ID for this mod (ex: "org.knot126.katielib")
-	const char *game; // Library name for the game this mod is for (e.g. "smashhit")
-	uint32_t version; // verison code e.g. 10402 for 1.4.2
-	uint32_t flags; // Flags
-	
-	YipModInfov2 *depends; // Mods that this mod depends on
-	size_t        depends_count;
-	
-	YipModInfov2 *recommends; // Mods that this mod recommends be installed, but does not require
-	size_t        recommends_count;
-	
-	YipModInfov2 *conflicts; // Mods that this mod is known to conflict with
-	size_t        conflicts_count;
-	
-	/* Reserved space for YipLoader internal data */
-	Leaf *leaf;
-} YipModInfov2;
-
-enum {
-	YIP_MOD_PLATFORM_ANDROID = (1 << 0),
-	YIP_MOD_PLATFORM_PC = (1 << 1),
-};
-
-/**
- * Same as the previous struct but readonly and containing only public fields
- * 
- * @deprecated Please just use YipModInfo now.
- */
-#ifdef ANDROID
-typedef YipModInfo YipModInfoStatic;
-#endif
 
 /**
  * Enum of special regions of memory that are managed by YipLoader
@@ -95,29 +62,48 @@ typedef enum YipMemoryRegion {
 } YipMemoryRegion;
 
 /**
+ * This structure is passed to the mod in mod_init and contains useful
+ * information. This structure is dynamically allocated and can be kept around.
+ * More fields can also be added to the end without breaking compatiblity.
+ */
+typedef struct YipModInit {
+	// The android_app struct. On PC, please note that most feilds will probably
+	// be NULL due to the compatibility layer not filling them in.
+	struct android_app *app;
+	
+	// The instance of Leaf used to load the game
+	Leaf *leaf;
+	
+	// An integer which encodes the version of YipLoader in use
+	uint32_t loader_version;
+	
+	// Flags - currently unused
+	uint32_t flags;
+} YipModInit;
+
+/**
  * Init, tick and destroy mod function types
  */
-typedef void (*YipModConstructor)(void);
-typedef int (*YipCsmInitFunc)(struct android_app *app, const char *basePath);
+typedef int (*YipModInitFunc)(YipModInit *info);
+typedef void (*YipModDestroyFunc)(void);
 
-// Utilities for mods (symbol lookup, getting current game, etc.)
+typedef int (*YipCsmInitFunc)(struct android_app *app, const char *basePath);
+typedef void (*YipCsmDestroyFunc)(void);
+
+// Find the loaded address of a symbol given its name.
 void *YipLookupSymbol(const char *symbol);
+
+// Function hooking. Please note that replacement works only on ARM platforms.
+// Use the alternative Detours API for something like that on all platforms.
 void *YipHookFunction(const char *symbol, void *hook, bool replace);
 void *YipHookFunctionAt(size_t vaddr, void *hook, bool replace);
 void *YipHookFunctionPointer(void *funcptr, void *hook, bool replace);
 
+// Raw patching
 bool YipPatch(size_t vaddr, YipBuffer buffer);
 bool YipPatchv2(size_t vaddr, YipBuffer buffer, YipBuffer *original);
 
+// Allocate memory inside the special near regions.
 void *YipAllocate(YipMemoryRegion region, size_t size);
-
-const char *YipGetGameName(void);
-struct android_app *YipGetAndroidAppStruct(void);
-Leaf *YipGetLeafInstance(void);
-
-#ifdef ANDROID
-// Get first mod in the linked list of mods kept by YipLoader
-const YipModInfoStatic *YipGetModList(void);
-#endif
 
 #endif

@@ -27,9 +27,13 @@
 #ifndef _SHIM_UTIL_H
 #define _SHIM_UTIL_H
 
+#include <stdarg.h>
+
 int YipLoader_GetDeviceSDK(void);
 int YipLoader_GetAppSDK(void);
 
 #include "log.h"
+
+void YipLoader_FatalError(const char *format, ...);
 
 #endif // _SHIM_UTIL_H

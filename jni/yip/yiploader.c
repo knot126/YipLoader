@@ -33,6 +33,7 @@
 
 #include "loader.h"
 #include "util.h"
+#include "module.h"
 #include "yiploader.h"
 
 /// @section leafhook_setup
@@ -257,36 +258,19 @@ void *YipAllocate(YipMemoryRegion region, size_t size) {
 	}
 }
 
-const char *YipGetGameName(void) {
-	/**
-	 * Get the name of the currently loaded game as a string.
-	 */
-	
-	return gGameName;
+#define FILL(SYM) { \
+	void **ptr = YipLoader_Module_FindSymbol(mod, #SYM); \
+	if (ptr) { \
+		*ptr = &SYM; \
+	} \
 }
 
-struct android_app *YipGetAndroidAppStruct(void) {
-	/**
-	 * Get the android_app struct passed to android_main() on launch
-	 */
-	
-	return gApp;
+void YipLoader_FillFunctionPointers(Module *mod) {
+	FILL(YipLookupSymbol);
+	FILL(YipHookFunction);
+	FILL(YipHookFunctionAt);
+	FILL(YipHookFunctionPointer);
+	FILL(YipPatch);
+	FILL(YipPatchv2);
+	FILL(YipAllocate);
 }
-
-Leaf *YipGetLeafInstance(void) {
-	/**
-	 * Get the instance of Leaf used to load the main game
-	 */
-	
-	return gLeaf;
-}
-
-#ifdef ANDROID
-const YipModInfoStatic *YipGetModList(void) {
-	/**
-	 * Get the first node in a linked-list of loaded mods
-	 */
-	
-	return (YipModInfoStatic *) gModChain;
-}
-#endif

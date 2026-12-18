@@ -243,6 +243,7 @@ const char *YipLoader_PostLoadGame(void) {
 	return NULL;
 }
 
+#if 0
 /* Handle mods themselves */
 YipModInfo *gModChain;
 
@@ -505,3 +506,4 @@ const char *YipLoader_LoadMods(void) {
 	
 	return NULL;
 }
+#endif

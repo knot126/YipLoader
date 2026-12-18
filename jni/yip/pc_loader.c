@@ -140,8 +140,7 @@ const char *YipLoader_LoadCompatibilityModule(void) {
 	gCompatibilityModuleHandle = YipLoader_Module_Load(MODULE_NAME);
 	
 	if (!gCompatibilityModuleHandle) {
-		LogE("YipLoader_Module_GetLastError(): %s", YipLoader_Module_GetLastError());
-		return "compatibility module could not load";
+		YipLoader_FatalError("Compatibility module failed to load. %s", YipLoader_Module_GetLastError());
 	}
 	
 	gLeaf->dl_open = YipLoader_Module_FindSymbol(gCompatibilityModuleHandle, "cm_library_open");
@@ -149,14 +148,16 @@ const char *YipLoader_LoadCompatibilityModule(void) {
 	gLeaf->dl_close = YipLoader_Module_FindSymbol(gCompatibilityModuleHandle, "cm_library_close");
 	
 	if (!gLeaf->dl_open || !gLeaf->dl_sym || !gLeaf->dl_close) {
-		return "cm_library_open, cm_library_lookup, cm_library_close not found in libcompat";
+		YipLoader_FatalError("The compatibility module is missing the cm_library_open, cm_library_lookup, and/or cm_library_close function. Make sure the compatiblity module is actually a compatibility module.");
 	}
 	
 	YipCsmInitFunc cm_init = YipLoader_Module_FindSymbol(gCompatibilityModuleHandle, "cm_init");
 	
 	if (cm_init) {
-		if (cm_init(gApp, gBasePath)) {
-			return "cm_init failed";
+		int status = cm_init(gApp, gBasePath);
+		
+		if (status) {
+			YipLoader_FatalError("The compatibility module failed to initialise (cm_init returned %d)", status);
 		}
 	}
 	
@@ -228,13 +229,13 @@ const char *YipLoader_LoadGame(void) {
 	gLeaf = LeafInit(&params);
 	
 	if (!gLeaf) {
-		return "Leaf init failed";
+		YipLoader_FatalError("Leaf initialisation failed");
 	}
 	
 	char *so_path = YipLoader_FindGameObject();
 	
 	if (!so_path) {
-		return "Could not find any shared object for the current archiecture";
+		YipLoader_FatalError("Could not find any shared object for the current archiecture");
 	}
 	
 	LogI("Found game object: %s", so_path);
@@ -242,15 +243,13 @@ const char *YipLoader_LoadGame(void) {
 	error = YipLoader_LoadCompatibilityModule();
 	
 	if (error) {
-		// LogE("Failed to load compatibility module: %s", error);
 		return error;
 	}
 	
 	error = LeafLoadFromFile(gLeaf, so_path);
 	
 	if (error) {
-		LogF("Leaf loading elf failed: %s", error);
-		return "Leaf loading elf failed";
+		YipLoader_FatalError("Loading %s failed: %s", so_path, error);
 	}
 	
 	LogI("Loaded object from file: %s", so_path);
@@ -273,9 +272,5 @@ const char *YipLoader_PostLoadGame(void) {
 	void *post = LeafGetSegment(gLeaf, LEAF_EXTRA_POST, &post_size);
 	YipLoader_LinearAllocator_Init(&gPostSegmentAllocator, post, post_size, false);
 	
-	return NULL;
-}
-
-const char *YipLoader_LoadMods(void) {
 	return NULL;
 }

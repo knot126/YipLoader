@@ -22,6 +22,7 @@ FILES = [
 	'yiploader.c',
 	'linear_allocator.c',
 	'module.c',
+	'mods.c',
 ]
 
 def build_windows_resources():
