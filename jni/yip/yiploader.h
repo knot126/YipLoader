@@ -90,7 +90,7 @@ typedef void (*YipModDestroyFunc)(void);
 typedef int (*YipCsmInitFunc)(struct android_app *app, const char *basePath);
 typedef void (*YipCsmDestroyFunc)(void);
 
-#ifndef YIPLOADER_NO_FUNCTION_POINTERS
+#if !defined(YIPLOADER_NO_FUNCTION_POINTERS) && !defined(YIPLOADER_NO_FUNCTION_DECLARATIONS)
 // Find the loaded address of a symbol given its name.
 void *YipLookupSymbol(const char *symbol);
 

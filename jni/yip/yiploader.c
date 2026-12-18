@@ -269,8 +269,6 @@ void *YipAllocate(YipMemoryRegion region, size_t size) {
 }
 
 void YipLoader_FillFunctionPointers(Module *mod) {
-	LogI("Module *mod = %p;", mod);
-	
 	FILL(YipLookupSymbol);
 	FILL(YipHookFunction);
 	FILL(YipHookFunctionAt);
