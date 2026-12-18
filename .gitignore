@@ -1,6 +1,5 @@
 jni/build_date.h
 libs/
-docs/
 obj/
 build-pc/
 *.zip
