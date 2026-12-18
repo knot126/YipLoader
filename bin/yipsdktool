@@ -1,5 +1,6 @@
+#!/usr/bin/env python3
 """
-This file is part of KnShim. Copyright (c) 2025 - 2026 Knot126.
+This file is part of YipLoader. Copyright (c) 2025 - 2026 Knot126.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -48,7 +49,7 @@ def create():
 
 YipModInfo yiploader_version = {{
 	.name = "YipLoader",
-	.version = 1,
+	.version = 2,
 }};
 
 YipModInfo mod_info = {{
@@ -56,10 +57,13 @@ YipModInfo mod_info = {{
 	.author = "{author.encode('unicode-escape').decode('utf-8')}",
 	.description = "{desc.encode('unicode-escape').decode('utf-8')}",
 	.game = "{game.encode('unicode-escape').decode('utf-8')}",
-	.version = 10000,
+	.version = 1,
 	.assumes = &yiploader_version,
 	.conflicts = NULL,
 }};
+
+// This include is needed so you can use the YipLoader APIs
+#include <yiploader/yipstub.h>
 """)
 	
 	Path(f"jni/{name}/main.c").write_text("#include <yiploader/yiploader.h>\n\nconst char *mod_init(void) {\n\t// Code to init your mod goes here!\n\treturn NULL;\n}")
@@ -67,16 +71,9 @@ YipModInfo mod_info = {{
 	print("Generate makefiles...")
 	Path(f"jni/Application.mk").write_text("APP_ABI := arm64-v8a armeabi-v7a\nAPP_PLATFORM := android-19\n")
 	Path(f"jni/Android.mk").write_text(f"""LOCAL_PATH := $(call my-dir)
-
-# Setup KnShim related stuff
-include $(CLEAR_VARS)
-LOCAL_MODULE := yip-prebuilt
-LOCAL_SRC_FILES := yip/$(TARGET_ARCH_ABI)/libYipLoader.so
-include $(PREBUILT_SHARED_LIBRARY)
-
-# This is the setup for YOUR project!
 include $(CLEAR_VARS)
 
+# This will make the compiler generate "real" ARM code and not thumb.
 LOCAL_ARM_MODE  := arm
 
 # Your module's name
@@ -87,9 +84,6 @@ LOCAL_SRC_FILES := {name}/mod_info.c \\\n\t{name}/main.c
 
 # Link against any extra libraries you might need here
 # LOCAL_LDLIBS     := -llog -landroid -lGLESv2
-
-# Link against YipLoader itself
-LOCAL_SHARED_LIBRARIES := yip-prebuilt
 
 # Include YipLoader's headers
 LOCAL_C_INCLUDES += $(LOCAL_PATH)/yip
@@ -108,6 +102,8 @@ def upgrade():
 	print("Copy pre-built libraries and headers...")
 	shutil.copytree(f"{SDK_DIR}/jni/yip", f"jni/yip/yiploader", dirs_exist_ok=True)
 	shutil.copytree(f"{SDK_DIR}/libs/", f"jni/yip", dirs_exist_ok=True)
+	print("Note! If you are upgrading from YipLoader v0.1.3 or earlier, you MUST add #include <yiploader/yipstub.h> to your mod_info.c!")
+	print("Note! If you want to build for PC, you will have to write your own build scripts for now. See yiploader itself for required compiler flags as an example.")
 
 def build():
 	os.system('ndk-build')
@@ -115,6 +111,10 @@ def build():
 def main():
 	if len(sys.argv) < 2:
 		print("Second argument should be one of: 'create', 'build', 'upgrade'")
+		return
+	
+	if len(sys.argv) > 3:
+		print("Too many arguments!")
 		return
 	
 	match sys.argv[1]:
