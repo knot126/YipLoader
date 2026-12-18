@@ -200,6 +200,35 @@ void *YipHookFunctionPointer(void *funcptr, void *hook, bool replace) {
 	return NULL;
 }
 
+bool YipDetourFunction(YipDetour *self, const char *symbol, void *detour) {
+	LeafSym *info = LeafSymbolInfo(gLeaf, symbol);
+	
+	if (!info) {
+		return false;
+	}
+	
+	return YipDetourFunctionPointer(self, (void *) info->st_value, info->st_size, detour);
+}
+
+bool YipDetourFunctionAt(YipDetour *self, size_t vaddr, size_t funcsize, void *detour) {
+	void *function = LeafGetRealAddr(gLeaf, vaddr);
+	
+	if (!function) {
+		return false;
+	}
+	
+	return YipDetourFunctionPointer(self, function, funcsize, detour);
+}
+
+bool YipDetourFunctionPointer(YipDetour *self, void *funcptr, size_t funcsize, void *detour) {
+	LeafDetourAlloc lda = {
+		.context = &gPreSegmentAllocator,
+		.func = (LeafDetourNearBlockFunction) YipLoader_LinearAllocator_Alloc,
+	};
+	
+	return LeafDetourCreateEx(self, funcptr, funcsize, detour, 0, &lda) == LEAF_DETOUR_SUCCESS;
+}
+
 bool YipPatch(size_t vaddr, YipBuffer buffer) {
 	/**
 	 * Patch the bytes starting at the virtual address vaddr by replacing them
@@ -273,6 +302,9 @@ void YipLoader_FillFunctionPointers(Module *mod) {
 	FILL(YipHookFunction);
 	FILL(YipHookFunctionAt);
 	FILL(YipHookFunctionPointer);
+	FILL(YipDetourFunction);
+	FILL(YipDetourFunctionAt);
+	FILL(YipDetourFunctionPointer);
 	FILL(YipPatch);
 	FILL(YipPatchv2);
 	FILL(YipAllocate);

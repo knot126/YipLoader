@@ -19,5 +19,8 @@ void *(*YipHookFunctionPointer)(void *funcptr, void *hook, bool replace);
 bool  (*YipPatch)(size_t vaddr, YipBuffer buffer);
 bool  (*YipPatchv2)(size_t vaddr, YipBuffer buffer, YipBuffer *original);
 void *(*YipAllocate)(YipMemoryRegion region, size_t size);
+bool  (*YipDetourFunction)(YipDetour *self, const char *symbol, void *detour);
+bool  (*YipDetourFunctionAt)(YipDetour *self, size_t vaddr, size_t funcsize, void *detour);
+bool  (*YipDetourFunctionPointer)(YipDetour *self, void *funcptr, size_t funcsize, void *detour);
 
 #endif // __YIPSTUB_H

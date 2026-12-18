@@ -12,6 +12,7 @@
 #include <stdint.h>
 #include <stddef.h>
 #include "extern/leaf.h"
+#include "extern/leaf_detours.h"
 
 #ifndef ANDROID
 #define called_from_game __attribute__((sysv_abi))
@@ -90,6 +91,12 @@ typedef void (*YipModDestroyFunc)(void);
 typedef int (*YipCsmInitFunc)(struct android_app *app, const char *basePath);
 typedef void (*YipCsmDestroyFunc)(void);
 
+/**
+ * YipLoader Detours are mostly just wrappers for Leaf Detours that specify the
+ * allocation function automatically.
+ */
+typedef LeafDetour YipDetour;
+
 #if !defined(YIPLOADER_NO_FUNCTION_POINTERS) && !defined(YIPLOADER_NO_FUNCTION_DECLARATIONS)
 // Find the loaded address of a symbol given its name.
 void *YipLookupSymbol(const char *symbol);
@@ -99,6 +106,16 @@ void *YipLookupSymbol(const char *symbol);
 void *YipHookFunction(const char *symbol, void *hook, bool replace);
 void *YipHookFunctionAt(size_t vaddr, void *hook, bool replace);
 void *YipHookFunctionPointer(void *funcptr, void *hook, bool replace);
+
+// Function detouring is often a synonym for function hooking but here we use it
+// to mean a specific kind of function hook where the function is not
+// reassembled, and so the detour must be temporarily uninstalled to call the
+// original function. As a result of this it's less compatible with recursive
+// functions, but much simpler to implement especially on architectures like
+// x86.
+bool YipDetourFunction(YipDetour *self, const char *symbol, void *detour);
+bool YipDetourFunctionAt(YipDetour *self, size_t vaddr, size_t funcsize, void *detour);
+bool YipDetourFunctionPointer(YipDetour *self, void *funcptr, size_t funcsize, void *detour);
 
 // Raw patching
 bool YipPatch(size_t vaddr, YipBuffer buffer);
