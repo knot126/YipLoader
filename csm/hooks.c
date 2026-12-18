@@ -95,6 +95,7 @@ typedef struct QiAudioDeviceOpenSl {
 
 void cm_audio_callback(ma_device* pDevice, void* pOutput, const void* pInput, ma_uint32 frameCount) {
 	const size_t numBytes = 2 * sizeof(short) * frameCount;
+	memset(pOutput, 0, numBytes);
 	void *audio = ((MinAudioImpl *) pDevice->pUserData)->audio;
 	_ZN7QiAudio10fillBufferEPsi(audio, pOutput, numBytes);
 }
