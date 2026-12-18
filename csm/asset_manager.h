@@ -12,6 +12,7 @@ typedef struct CMAsset {
 } CMAsset;
 
 CMAssetManager *CMAssetManager_create(const char *base_path);
+const char *CMAssetManager_getBasePath(CMAssetManager *self);
 CMAsset *CMAssetManager_open(CMAssetManager *self, const char *filename, int mode);
 int CMAsset_openFileDescriptor(CMAsset *self, off_t *start, off_t *length);
 void CMAsset_close(CMAsset *self);

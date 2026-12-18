@@ -1667,6 +1667,7 @@ ANDROID_ABI ALooper* PREFIX(ALooper_prepare)(int opts) {
 // --------
 int firstTime = 1;
 extern struct android_app *gApp;
+extern const char *gBasePath;
 
 ANDROID_ABI int PREFIX(ALooper_pollAll)(int timeoutMillis, int* outFd, int* outEvents, void** outData) {
 	/* DO EVENT PROCESSING HERE */
@@ -1677,6 +1678,12 @@ ANDROID_ABI int PREFIX(ALooper_pollAll)(int timeoutMillis, int* outFd, int* outE
 			Log("Shims", "Window init failed!!");
 			return ALOOPER_POLL_TIMEOUT;
 		}
+		
+		// Try to set window icon
+		char windowIconPath[strlen(gBasePath) + strlen("/res/drawable/icon.png") + 1];
+		strcpy(windowIconPath, gBasePath);
+		strcat(windowIconPath, "/res/drawable/icon.png");
+		CMWindow_setWindowIcon(gWindow, windowIconPath);
 		
 		gApp->window = (ANativeWindow *) gWindow;
 		gApp->onAppCmd(gApp, APP_CMD_INIT_WINDOW);

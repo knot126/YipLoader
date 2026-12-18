@@ -28,6 +28,10 @@ CMAssetManager *CMAssetManager_create(const char *base_path) {
 	return self;
 }
 
+const char *CMAssetManager_getBasePath(CMAssetManager *self) {
+	return self->base_path;
+}
+
 CMAsset *CMAssetManager_open(CMAssetManager *self, const char *filename, int mode) {
 	CMAsset *asset = malloc(sizeof *self);
 	

@@ -92,6 +92,8 @@ char *concatdup(const char *a, const char *b) {
 	return str;
 }
 
+const char *gBasePath;
+
 int cm_init(struct android_app *self, const char *basePath) {
 #ifdef __i386__
 	uint16_t cw = 0x37f;
@@ -101,6 +103,8 @@ int cm_init(struct android_app *self, const char *basePath) {
 #ifdef _WIN32
 	_set_fmode(_O_BINARY);
 #endif
+	
+	gBasePath = basePath;
 	
 	if (!glfwInit()) {
 		fprintf(stderr, "[CM] glfw init failed!\n");

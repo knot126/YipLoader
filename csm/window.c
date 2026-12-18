@@ -8,6 +8,12 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "util.h"
+
+#define STBI_ONLY_PNG
+#define STB_IMAGE_IMPLEMENTATION
+#include "vendor/stb_image.h"
+
 CMWindow *gWindow;
 
 void cm_process_mouse_button(GLFWwindow *window, int button, int action, int mods) {
@@ -124,24 +130,39 @@ CMWindow *CMWindow_create(int x, int y, const char *fallbackTitle, struct androi
 	return self;
 }
 
+void CMWindow_setWindowIcon(CMWindow *self, const char *path) {
+	int x, y, n;
+	unsigned char *data = stbi_load(path, &x, &y, &n, 4);
+	
+	if (!data) {
+		Log("Window", "Could not load window icon at %s", path);
+		return;
+	}
+	
+	if (n != 4) {
+		Log("Window", "Icon is not RGBA", path);
+		free(data);
+		return;
+	}
+	
+	GLFWimage icon = {
+		.width = x,
+		.height = y,
+		.pixels = data,
+	};
+	
+	glfwSetWindowIcon(self->window, 1, &icon);
+	
+	free(data);
+}
+
 float CMWindow_getX(CMWindow *self) {
-	/*float scale;
-	int size;
-	glfwGetWindowContentScale(self->window, &scale, NULL);
-	glfwGetWindowSize(self->window, &size, NULL);
-	return (scale * (float)size);*/
 	int size;
 	glfwGetFramebufferSize(self->window, &size, NULL);
 	return (float) size;
 }
 
 float CMWindow_getY(CMWindow *self) {
-	/*
-	float scale;
-	int size;
-	glfwGetWindowContentScale(self->window, NULL, &scale);
-	glfwGetWindowSize(self->window, NULL, &size);
-	return (scale * (float)size);*/
 	int size;
 	glfwGetFramebufferSize(self->window, NULL, &size);
 	return (float) size;
