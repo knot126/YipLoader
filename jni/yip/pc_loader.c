@@ -72,13 +72,7 @@ void YipLoader_Release(void) {
 }
 
 /* Game loading */
-char *YipLoader_FindGameObject(void) {
-	const char *middle = "/lib/" KN_ARCH_STRING "/";
-	
-	char dir_part[strlen(gBasePath) + strlen(middle) + 1];
-	strcpy(dir_part, gBasePath);
-	strcat(dir_part, middle);
-	
+char *YipLoader_FindGameObject_SearchDir(const char *dir_part) {
 	DIR *directory = opendir(dir_part);
 	
 	if (!directory) {
@@ -113,6 +107,26 @@ char *YipLoader_FindGameObject(void) {
 	closedir(directory);
 	
 	return strdup(lib_path);
+}
+
+char *YipLoader_FindGameObject(void) {
+	// Try to find x86 library in the regular libs folder
+	const char *middle = "/lib/" KN_ARCH_STRING "/";
+	char dir_part[strlen(gBasePath) + strlen(middle) + 1];
+	strcpy(dir_part, gBasePath);
+	strcat(dir_part, middle);
+	char *lib_path = YipLoader_FindGameObject_SearchDir(dir_part);
+	
+	if (lib_path) {
+		return lib_path;
+	}
+	
+	// Try to find x86 library in the Android YipLoader location
+	middle = "/assets/native/" KN_ARCH_STRING "/";
+	char andr_dir_part[strlen(gBasePath) + strlen(middle) + 1];
+	strcpy(andr_dir_part, gBasePath);
+	strcat(andr_dir_part, middle);
+	return YipLoader_FindGameObject_SearchDir(andr_dir_part);
 }
 
 // Because the main use of the pre and post segments is for trampolines, which
