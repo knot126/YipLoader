@@ -229,6 +229,10 @@ bool YipDetourFunctionPointer(YipDetour *self, void *funcptr, size_t funcsize, v
 	return LeafDetourCreateEx(self, funcptr, funcsize, detour, 0, &lda) == LEAF_DETOUR_SUCCESS;
 }
 
+void YipDetourSwap(YipDetour *self) {
+	LeafDetourSwap(self);
+}
+
 bool YipPatch(size_t vaddr, YipBuffer buffer) {
 	/**
 	 * Patch the bytes starting at the virtual address vaddr by replacing them
@@ -305,6 +309,7 @@ void YipLoader_FillFunctionPointers(Module *mod) {
 	FILL(YipDetourFunction);
 	FILL(YipDetourFunctionAt);
 	FILL(YipDetourFunctionPointer);
+	FILL(YipDetourSwap);
 	FILL(YipPatch);
 	FILL(YipPatchv2);
 	FILL(YipAllocate);

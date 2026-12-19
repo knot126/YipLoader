@@ -22,5 +22,6 @@ void *(*YipAllocate)(YipMemoryRegion region, size_t size);
 bool  (*YipDetourFunction)(YipDetour *self, const char *symbol, void *detour);
 bool  (*YipDetourFunctionAt)(YipDetour *self, size_t vaddr, size_t funcsize, void *detour);
 bool  (*YipDetourFunctionPointer)(YipDetour *self, void *funcptr, size_t funcsize, void *detour);
+void  (*YipDetourSwap)(YipDetour *self);
 
 #endif // __YIPSTUB_H

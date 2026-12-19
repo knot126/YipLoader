@@ -143,6 +143,8 @@ bool YipDetourFunction(YipDetour *self, const char *symbol, void *detour);
 bool YipDetourFunctionAt(YipDetour *self, size_t vaddr, size_t funcsize, void *detour);
 bool YipDetourFunctionPointer(YipDetour *self, void *funcptr, size_t funcsize, void *detour);
 
+void YipDetourSwap(YipDetour *self);
+
 // Raw patching
 bool YipPatch(size_t vaddr, YipBuffer buffer);
 bool YipPatchv2(size_t vaddr, YipBuffer buffer, YipBuffer *original);
