@@ -7,6 +7,9 @@ Getting Started
 
 .. note:: The developer exprience is currently quite rough and will improve in
    the future.
+   
+   Additionally, if you want to develop for PC, please note that you will have
+   to take extra steps that are not yet shown here.
 
 As far as prerequsites go, please install any version of the Android NDK, and
 optionally add the NDK to your path.
@@ -15,7 +18,10 @@ To automatically generate the basic structure of a mod project, open a terminal
 in an empty directory where you wish to store your project, then use the
 YipLoader SDK to generate a project:
 
-   python <path to SDK directory> create
+.. code:: sh
+   
+   # yipsdktool must be in your PATH; if it isn't, put the YipLoader/bin folder in your PATH
+   $ python yipsdktool create
 
 You will be asked for some basic information about your mod, then your mod files
 will be generated.
@@ -264,9 +270,14 @@ Memory Allocation
    Allocate memory of *at least* the given size in one of the special regions,
    returning a pointer to the start of the newly allocated block.
    
+   You should be careful not to allocate too much in these spaces since the
+   special block is usually only a few tens of kilobytes in size and is shared
+   across all mods.
+   
    :param region: Region of memory to allocate inside of
    :param size: Minimum size for the allocated block; it may be more
    :returns: Pointer to the newly allocated block of memory
    :retval NULL: When allocation fails (probably due to running out of space)
    
-   .. note:: Currently, there is no way to deallocate this memory, since we use a linear allocator.
+   .. note:: Currently, there is no way to deallocate this memory, since we use
+             a linear allocator.
