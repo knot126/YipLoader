@@ -85,12 +85,12 @@ CSM_FILES = [
 if CSM:
 	if LINUX:
 		print("\n### LINUX CSM ###\n")
-		if os.system(f'clang -fpic -shared -mstack-alignment=16 -m32 -g -Ijni/yip -Ipc-static-libraries/include -o build-pc/libcompat.so {" ".join([f"csm/" + f for f in CSM_FILES])} -Lpc-static-libraries -lm -ldl -lpthread -lglfw3 -latomic'):
+		if os.system(f'clang -fpic -shared -mstack-alignment=16 -m32 -g -Ijni/yip -Ipc-static-libraries/include -o build-pc/libCompat32.so {" ".join([f"csm/" + f for f in CSM_FILES])} -Lpc-static-libraries -lm -ldl -lpthread -lglfw3 -latomic'):
 			failed += 1
 	
 	if WINDOWS:
 		print("\n### WINDOWS CSM ###\n")
-		if os.system(f'i686-w64-mingw32-gcc -fpic -shared {GCC_STACK} -m32 -g -Ijni/yip -Ipc-static-libraries/include -o build-pc/compat.dll {" ".join([f"csm/" + f for f in CSM_FILES])} -Lpc-static-libraries -lpthread -lglfw3win32 -lgdi32 -lopengl32'):
+		if os.system(f'i686-w64-mingw32-gcc -fpic -shared {GCC_STACK} -m32 -g -Ijni/yip -Ipc-static-libraries/include -o build-pc/Compat32.dll {" ".join([f"csm/" + f for f in CSM_FILES])} -Lpc-static-libraries -lpthread -lglfw3win32 -lgdi32 -lopengl32'):
 			failed += 1
 
 if failed:

@@ -126,10 +126,16 @@ char *YipLoader_FindGameObject(void) {
 #define YIP_POST_SPACE (16 * 1024) // 16 KiB
 #endif
 
+#if defined(__aarch64__)
+#define DFL_MODULE_ARCH "ARM64"
+#elif defined(__i386__)
+#define DFL_MODULE_ARCH "32"
+#endif
+
 #ifndef _WIN32
-#define MODULE_NAME "./libcompat.so"
+#define DFL_MODULE_NAME "./libCompat" DFL_MODULE_ARCH ".so"
 #else
-#define MODULE_NAME "compat.dll"
+#define DFL_MODULE_NAME "Compat" DFL_MODULE_ARCH ".dll"
 #endif
 
 const char *YipLoader_LoadCompatibilityModule(void) {
@@ -140,7 +146,7 @@ const char *YipLoader_LoadCompatibilityModule(void) {
 	 * initialised) and a custom symbol lookup function.
 	 */
 	
-	gCompatibilityModuleHandle = YipLoader_Module_Load(MODULE_NAME);
+	gCompatibilityModuleHandle = YipLoader_Module_Load(gArgs->csm_path ? gArgs->csm_path : DFL_MODULE_NAME);
 	
 	if (!gCompatibilityModuleHandle) {
 		YipLoader_FatalError("Compatibility module failed to load. %s", YipLoader_Module_GetLastError());
