@@ -38,8 +38,11 @@ typedef void (*AndroidMainFunc)(struct android_app *app) __attribute__((sysv_abi
 void android_main(struct android_app *app) {
 	const char *status;
 	
-	// Set gApp to android app structure
+#ifdef ANDROID
+	// Set gApp to android app structure. If we're not on Android, this will be
+	// set later by the CSM.
 	gApp = app;
+#endif
 	
 	// Early shim init
 	status = YipLoader_EarlyInit();
@@ -76,46 +79,16 @@ void android_main(struct android_app *app) {
 		YipLoader_FatalError("Could not find symbol android_main");
 	}
 	
-	func(app);
+	func(gApp);
 }
 
 #ifndef ANDROID
-#ifdef __linux__
-#include <linux/limits.h>
-#endif
-
-#ifdef _WIN32
-#include <conio.h>
-#include <direct.h>
-#endif
-
-static char *get_real_path(const char *path) {
-#ifndef _WIN32
-	char out[PATH_MAX];
-	return strdup(realpath(path, out));
-#else
-	return _fullpath(NULL, path, 0x1000);
-#endif
-}
+#include "args.h"
 
 int main(int argc, const char *argv[]) {
-	if (argc < 2) {
-		YipLoader_FatalError("Missing game directory argument."
-#ifdef _WIN32
-		" You can drag and drop the folder containing your extracted APK onto the YipLoader exectuable to use it as the game directory."
-#endif
-		);
-	}
+	YipLoader_ParseArguments(argc, argv);
 	
-	gBasePath = get_real_path(argv[1]);
-	
-	struct android_app *app = malloc(sizeof *app);
-	
-	if (!app) {
-		YipLoader_FatalError("Could not initialise struct android_app (memory allocation failed). The system has probably run out of resources.");
-	}
-	
-	android_main(app);
+	android_main(NULL);
 	
 	return 0;
 }

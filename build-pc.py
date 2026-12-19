@@ -23,6 +23,7 @@ FILES = [
 	'linear_allocator.c',
 	'module.c',
 	'mods.c',
+	'args.c',
 ]
 
 def build_windows_resources():

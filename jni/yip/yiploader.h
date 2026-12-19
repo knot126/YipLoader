@@ -88,7 +88,33 @@ typedef struct YipModInit {
 typedef int (*YipModInitFunc)(YipModInit *info);
 typedef void (*YipModDestroyFunc)(void);
 
-typedef int (*YipCsmInitFunc)(struct android_app *app, const char *basePath);
+/**
+ * This structure is passed to a compatibility module when it is supposed to
+ * init. Unlike YipModInit this is allocated on the stack and should be copied
+ * if it needs to be kept around by the CSM.
+ */
+typedef struct {
+	// The android app structure. Please note: unlike the earlier versions of
+	// the CSM init functions, you must allocate and fill in this field in the
+	// CSM!
+	struct android_app *app;
+	
+	// The path to the folder containing the game's extracted APK
+	const char *base_path;
+	
+	// Argument passed to the CSM in order to configure it
+	int csm_argc;
+	const char **csm_argv;
+} YipCsmInit;
+
+/**
+ * Init and destroy functions for compatiblity modules.
+ * 
+ * - csm_init() is called before the ELF init functions are called in the main
+ *   game.
+ * - csm_destroy() is not called at the moment.
+ */
+typedef int (*YipCsmInitFunc)(YipCsmInit *info);
 typedef void (*YipCsmDestroyFunc)(void);
 
 /**

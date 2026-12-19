@@ -94,7 +94,7 @@ char *concatdup(const char *a, const char *b) {
 
 const char *gBasePath;
 
-int cm_init(struct android_app *self, const char *basePath) {
+int cm_init(YipCsmInit *info) {
 #ifdef __i386__
 	uint16_t cw = 0x37f;
 	__asm__ ("fldcw %0" : : "m" (*&cw));
@@ -104,43 +104,54 @@ int cm_init(struct android_app *self, const char *basePath) {
 	_set_fmode(_O_BINARY);
 #endif
 	
-	gBasePath = basePath;
+	info->app = malloc(sizeof(struct android_app));
+	
+	if (!info->app) {
+		return 100;
+	}
+	
+	memset(info->app, 0, sizeof(struct android_app));
+	
+	gBasePath = info->base_path;
 	
 	if (!glfwInit()) {
 		fprintf(stderr, "[CM] glfw init failed!\n");
-		return 1;
+		return 200;
 	}
 	
-	fprintf(stderr, "[CM] struct android_app=<%p>\n", self);
-	memset(self, 0, sizeof *self);
-	gApp = self;
+	fprintf(stderr, "[CM] struct android_app=<%p>\n", info->app);
+	gApp = info->app;
 	
 	ANativeActivity *activity = malloc(sizeof *activity);
 	
 	if (!activity) {
 		fprintf(stderr, "[CM] Allocation error for ANativeActivity\n");
-		return 1;
+		return 300;
 	}
 	
-	memset(self, 0, sizeof *activity);
-	self->activity = activity;
-	self->activity->internalDataPath = concatdup(basePath, "/internal");
-	self->activity->externalDataPath = concatdup(basePath, "/external");
+	memset(activity, 0, sizeof *activity);
 	
-	mkdir(self->activity->internalDataPath, 0777);
-	mkdir(self->activity->externalDataPath, 0777);
+	info->app->activity = activity;
+	info->app->activity->internalDataPath = concatdup(gBasePath, "/internal");
+	info->app->activity->externalDataPath = concatdup(gBasePath, "/external");
 	
-	gAssetManager = CMAssetManager_create(basePath);
+	if (!info->app->activity->internalDataPath || !info->app->activity->externalDataPath) {
+		fprintf(stderr, "[CM] Allocation error for internal or external data path\n");
+		return 350;
+	}
+	
+	mkdir(info->app->activity->internalDataPath, 0777);
+	mkdir(info->app->activity->externalDataPath, 0777);
+	
+	gAssetManager = CMAssetManager_create(gBasePath);
 	
 	if (!gAssetManager) {
 		fprintf(stderr, "[CM] Init error for asset manager\n");
-		return 1;
+		return 400;
 	}
 	
 	activity->assetManager = (AAssetManager *) gAssetManager;
 	
 	return 0;
-	
-	// chdir(self->activity->internalDataPath);
 }
 

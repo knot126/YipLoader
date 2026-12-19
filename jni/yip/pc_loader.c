@@ -38,11 +38,12 @@
 #include "util.h"
 #include "arch.h"
 #include "loader.h"
+#include "args.h"
 #include "yiploader_internal.h"
 
 /* Shim-wide globals. They are kept here since they are used here most. */
 struct android_app *gApp;
-Leaf *gLeaf; // NOTE: For the PC loader, all mods are also loaded using Leaf.
+Leaf *gLeaf;
 char *gBasePath;
 char *gGameName;
 Module *gCompatibilityModuleHandle;
@@ -55,6 +56,8 @@ const char *YipLoader_EarlyInit(void) {
 	 * Initialise some core stuff the shim needs. This happens *before* Smash
 	 * Hit is loaded.
 	 */
+	
+	gBasePath = gArgs->base_path;
 	
 	return NULL;
 }
@@ -154,11 +157,30 @@ const char *YipLoader_LoadCompatibilityModule(void) {
 	YipCsmInitFunc cm_init = (YipCsmInitFunc) YipLoader_Module_FindSymbol(gCompatibilityModuleHandle, "cm_init");
 	
 	if (cm_init) {
-		int status = cm_init(gApp, gBasePath);
+		void YipLoader_FillFunctionPointers(Module *mod);
+		YipLoader_FillFunctionPointers(gCompatibilityModuleHandle);
+		
+		YipCsmInit csm_init_info = {
+			.app = NULL,
+			.base_path = gBasePath,
+			.csm_argc = gArgs->csm_argc,
+			.csm_argv = gArgs->csm_argv,
+		};
+		
+		int status = cm_init(&csm_init_info);
 		
 		if (status) {
 			YipLoader_FatalError("The compatibility module failed to initialise (cm_init returned %d)", status);
 		}
+		
+		if (!csm_init_info.app) {
+			YipLoader_FatalError("The compatibility module failed to set the android_app struct to something valid!");
+		}
+		
+		gApp = csm_init_info.app;
+	}
+	else {
+		YipLoader_FatalError("The compatibility module is missing the cm_init function. Make sure the compatiblity module is actually a compatibility module.");
 	}
 	
 	return NULL;
