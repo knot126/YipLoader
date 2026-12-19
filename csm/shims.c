@@ -1672,7 +1672,7 @@ extern const char *gBasePath;
 ANDROID_ABI int PREFIX(ALooper_pollAll)(int timeoutMillis, int* outFd, int* outEvents, void** outData) {
 	/* DO EVENT PROCESSING HERE */
 	if (firstTime) {
-		gWindow = CMWindow_create(1280, 720, "Smash Hit", gApp);
+		gWindow = CMWindow_create("Smash Hit", gApp);
 		
 		if (!gWindow) {
 			Log("Shims", "Window init failed!!");

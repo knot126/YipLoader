@@ -8,6 +8,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "config.h"
 #include "util.h"
 
 #define STBI_ONLY_PNG
@@ -90,7 +91,94 @@ void cm_process_window_focus(GLFWwindow *window, int focused) {
 #endif
 }
 
-CMWindow *CMWindow_create(int x, int y, const char *fallbackTitle, struct android_app *app) {
+static void CMWindow_fixXY(int *x, int *y) {
+	/**
+	 * Smash hit crashes if y > x, so let's make it not do that.
+	 */
+	
+	if (*y > *x) {
+		*y = *x;
+	}
+}
+
+static int CMWindow_getConfig(int *x, int *y, GLFWmonitor **fullScreenDisplay) {
+	GLFWmonitor *primary = glfwGetPrimaryMonitor();
+	
+	if (!primary) {
+		return 100;
+	}
+	
+	const GLFWvidmode *videoMode = glfwGetVideoMode(primary);
+	
+	if (!videoMode) {
+		return 101;
+	}
+	
+	// Handle full screen which should be simple enough
+	int fullscreen = CMConfig_getIntegerWithDefault(gConfig, "fullscreen", 0);
+	
+	if (fullscreen) {
+		// Needed for the "windowed full screen" thing which I hear many are a
+		// fan of
+		// https://www.glfw.org/docs/latest/window_guide.html#window_windowed_full_screen
+		glfwWindowHint(GLFW_RED_BITS, videoMode->redBits);
+		glfwWindowHint(GLFW_GREEN_BITS, videoMode->greenBits);
+		glfwWindowHint(GLFW_BLUE_BITS, videoMode->blueBits);
+		glfwWindowHint(GLFW_REFRESH_RATE, videoMode->refreshRate);
+		
+		*x = videoMode->width;
+		*y = videoMode->height;
+		*fullScreenDisplay = primary;
+		CMWindow_fixXY(x, y);
+		return 0;
+	}
+	
+	// Now get the default width and height, which I have arbitrarily decided is
+	// 0.75 * dimension as a "nice number".
+	
+	// It really pisses me off when games have a display size option but the
+	// OS decides to scale the size of the window you specifically requested...
+	// Let's try to fix that.
+	float monScaleX = 1.0f, monScaleY = 1.0f;
+	
+	// NOTE: Under wayland fractional scaling doesn't work and
+	// glfwGetMonitorContentScale just returns integer values... fuck me! Can't
+	// even fix the one issue I had because wayland devs are exceptionally
+	// stupid people. They should really win an award for that... I'll let
+	// people have the option to use a really bad hack around it.
+#ifndef _WIN32
+	int wayland_scale_fix = CMConfig_getIntegerWithDefault(gConfig, "wayland_scale_fix_mode", 2);
+	
+	if (wayland_scale_fix == 1) {
+		// For normal people with non-fractional scaling...
+		glfwGetMonitorContentScale(primary, &monScaleX, &monScaleY);
+	}
+	else if (wayland_scale_fix == 2) {
+		GLFWwindow *tmp = glfwCreateWindow(100, 100, "We're creating this window because wayland sucks.", NULL, NULL);
+		if (tmp) {
+			int wx = 100, wy = 100;
+			glfwGetFramebufferSize(tmp, &wx, &wy);
+			monScaleX = ((float)wx / 100.0f);
+			monScaleY = ((float)wy / 100.0f);
+			glfwDestroyWindow(tmp);
+		}
+	}
+#endif
+	
+	int monX = videoMode->width;
+	int monY = videoMode->height;
+	
+	fprintf(stderr, "[CM] Monitor size = x=%d y=%d sx=%0.2f sy=%0.2f\n", monX, monY, monScaleX, monScaleY);
+	
+	// Get the effective XY and dont use a full screen monitor
+	*x = ((float)CMConfig_getIntegerInRangeWithDefault(gConfig, "width", 480, monX, (0.75f * (float)monX))) / monScaleX;
+	*y = ((float)CMConfig_getIntegerInRangeWithDefault(gConfig, "height", 360, monY, (0.75f * (float)monY))) / monScaleY;
+	*fullScreenDisplay = NULL;
+	CMWindow_fixXY(x, y);
+	return 0;
+}
+
+CMWindow *CMWindow_create(const char *fallbackTitle, struct android_app *app) {
 	CMWindow *self = malloc(sizeof *self);
 	
 	if (!self) {
@@ -101,11 +189,22 @@ CMWindow *CMWindow_create(int x, int y, const char *fallbackTitle, struct androi
 	memset(self, 0, sizeof *self);
 	self->app = app;
 	
+	int x, y;
+	GLFWmonitor *fullScreenDisplay;
+	int error = CMWindow_getConfig(&x, &y, &fullScreenDisplay);
+	
+	if (error) {
+		fprintf(stderr, "[CM] CMWindow_getConfig error %d\n", error);
+		return NULL;
+	}
+	
+	fprintf(stderr, "[CM] Window Config x=%d  y=%d  fullscreen monitor=<%p>\n", x, y, fullScreenDisplay);
+	
 	glfwWindowHint(GLFW_CLIENT_API, GLFW_OPENGL_ES_API);
 	glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 2);
 	glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 0);
 	glfwWindowHint(GLFW_RESIZABLE, 0);
-	self->window = glfwCreateWindow(x, y, fallbackTitle, NULL, NULL);
+	self->window = glfwCreateWindow(x, y, fallbackTitle, fullScreenDisplay, NULL);
 	
 	if (!self->window) {
 		free(self);

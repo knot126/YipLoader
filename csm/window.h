@@ -14,7 +14,7 @@ typedef struct CMWindow {
 
 extern CMWindow *gWindow;
 
-CMWindow *CMWindow_create(int x, int y, const char *fallbackTitle, struct android_app *app);
+CMWindow *CMWindow_create(const char *fallbackTitle, struct android_app *app);
 void CMWindow_setWindowIcon(CMWindow *self, const char *path);
 float CMWindow_getX(CMWindow *self);
 float CMWindow_getY(CMWindow *self);

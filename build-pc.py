@@ -78,6 +78,7 @@ CSM_FILES = [
 	'ctype.c',
 	'window.c',
 	'module.c',
+	'config.c',
 	'vendor/gles2.c',
 	'setjmp-x86.S'
 ]

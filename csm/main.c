@@ -17,6 +17,7 @@
 #include "module.h" // Copied from YipLoader
 #include "android/android.h"
 #include "asset_manager.h"
+#include "config.h"
 
 #ifdef _WIN32
 #define mkdir(PATH, MODE) mkdir(PATH)
@@ -103,6 +104,12 @@ int cm_init(YipCsmInit *info) {
 #ifdef _WIN32
 	_set_fmode(_O_BINARY);
 #endif
+	
+	gConfig = CMConfig_create(info->csm_argc, info->csm_argv);
+	
+	if (!gConfig) {
+		return 50;
+	}
 	
 	info->app = malloc(sizeof(struct android_app));
 	
