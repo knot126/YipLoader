@@ -11,6 +11,7 @@
 
 #include <stdint.h>
 #include <stddef.h>
+#include <stdbool.h>
 
 #if !defined(YIPLOADER_NO_FUNCTION_POINTERS) && !defined(YIPLOADER_NO_FUNCTION_DECLARATIONS)
 #include "extern/leaf.h"
@@ -18,8 +19,12 @@
 #else
 struct Leaf;
 struct LeafDetour;
+struct LeafSym;
+struct LeafAddrInfo;
 typedef struct Leaf Leaf;
 typedef struct LeafDetour LeafDetour;
+typedef struct LeafSym LeafSym;
+typedef struct LeafAddrInfo LeafAddrInfo;
 #endif
 
 #ifndef ANDROID
