@@ -11,8 +11,16 @@
 
 #include <stdint.h>
 #include <stddef.h>
+
+#if !defined(YIPLOADER_NO_FUNCTION_POINTERS) && !defined(YIPLOADER_NO_FUNCTION_DECLARATIONS)
 #include "extern/leaf.h"
 #include "extern/leaf_detours.h"
+#else
+struct Leaf;
+struct LeafDetour;
+typedef struct Leaf Leaf;
+typedef struct LeafDetour LeafDetour;
+#endif
 
 #ifndef ANDROID
 #define called_from_game __attribute__((sysv_abi))
