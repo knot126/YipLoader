@@ -319,4 +319,10 @@ void YipLoader_FillFunctionPointers(Module *mod) {
 	FILL(YipPatch);
 	FILL(YipPatchv2);
 	FILL(YipAllocate);
+	
+	FILL(LeafSymbolAddr);
+	FILL(LeafSymbolInfo);
+	FILL(LeafGetAddrInfo);
+	FILL(LeafGetRealAddr);
+	FILL(LeafGetSegment);
 }

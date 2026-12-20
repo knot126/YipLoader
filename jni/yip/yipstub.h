@@ -25,4 +25,11 @@ bool  (*YipDetourFunctionPointer)(YipDetour *self, void *funcptr, size_t funcsiz
 void  (*YipDetourSwap)(YipDetour *self);
 void *(*YipHookPLT)(const char *symbol, void *hook);
 
+// Expose a subset of Leaf for mods
+void    *(*LeafSymbolAddr)(Leaf *self, const char *symbol_name);
+LeafSym *(*LeafSymbolInfo)(Leaf *self, const char *symbol_name);
+bool     (*LeafGetAddrInfo)(Leaf *self, LeafAddrInfo *info, const void *address);
+void    *(*LeafGetRealAddr)(Leaf *self, size_t virt_addr);
+void    *(*LeafGetSegment)(Leaf *self, int64_t index, size_t *segment_size);
+
 #endif // __YIPSTUB_H
