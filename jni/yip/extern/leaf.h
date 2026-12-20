@@ -57,26 +57,27 @@
 #include <errno.h>
 #include <unistd.h>
 #include <stdint.h>
+#include <stdarg.h>
 
 #ifndef _WIN32
-#include <dlfcn.h>
-#include <sys/mman.h>
-#include <elf.h>
+	#include <dlfcn.h>
+	#include <sys/mman.h>
+	#include <elf.h>
 #else
-#include <memoryapi.h>
-#include <sysinfoapi.h>
-
-#ifdef LEAF_INCLUDE_ELF_HEADER
-#include "leaf_elf.h"
-#endif
+	#include <memoryapi.h>
+	#include <sysinfoapi.h>
+	
+	#ifdef LEAF_INCLUDE_ELF_HEADER
+		#include "leaf_elf.h"
+	#endif
 #endif
 
 #ifndef LEAF_NO_STDIO
-#include <stdio.h>
+	#include <stdio.h>
 #endif
 
 #if defined(__arm__) || defined(__i386__)
-#define LEAF_32BIT
+	#define LEAF_32BIT
 #endif
 
 #ifdef LEAF_32BIT
@@ -105,6 +106,10 @@
 	#define LeafRelocType(i) (i & 0xffffffff)
 #endif
 
+#ifndef LEAF_MAX_ERROR_STRING_SIZE
+	#define LEAF_MAX_ERROR_STRING_SIZE 2048
+#endif
+
 // TODO: Make our own version of elf.h so we don't have to include stuff like
 // this
 #ifndef DT_GNU_HASH
@@ -127,6 +132,8 @@
 #define LeafSymBind(i) (i >> 4)
 #define LeafSymType(i) (i & 0xf)
 
+typedef uint8_t LeafByte;
+
 struct Leaf;
 
 typedef void *(*LeafDlopenFunction)(struct Leaf *self, const char *name);
@@ -134,7 +141,7 @@ typedef void *(*LeafDlsymFunction)(struct Leaf *self, void *handle, const char *
 typedef void (*LeafDlcloseFunction)(struct Leaf *self, void *handle);
 
 typedef struct LeafLoadedSegment {
-	void *addr;
+	LeafByte *addr;
 	size_t orig_addr;
 	size_t size;
 	size_t orig_flags;
@@ -172,6 +179,11 @@ typedef struct Leaf {
 	// implementations.
 	void *user_data;
 	
+	// Name of this binary for things like LeafGetAddrInfo() - currently there
+	// is no way to set this from the API; however, it is set automatically by
+	// LeafLoadFromFile().
+	char *label;
+	
 	// Headers
 	LeafEhdr *ehdr;
 	LeafPhdr **phdrs;
@@ -183,7 +195,7 @@ typedef struct Leaf {
 	
 	// For position indepentent objects, Leaf loads all segments into one huge
 	// block of memory. TODO: Is this okay behaviour?
-	void *block;
+	LeafByte *block;
 #ifdef _WIN32
 	void *block_handle;
 #endif
@@ -195,6 +207,7 @@ typedef struct Leaf {
 	
 	// Pointer to string and symbol table in the loaded binary
 	const char *strtab;
+	size_t strtab_size;
 	LeafSym *symtab;
 	size_t sym_count;
 	
@@ -217,13 +230,30 @@ typedef struct Leaf {
 	void **fini_array;
 	size_t fini_count;
 	
-	// Callbacks for external libraries
+	// Callbacks for loading external libraries
+	// On Linux, the defaults use dlopen, dlsym, and dlclose
+	// On Windows, the defaults are a no-op implementation
 	LeafDlopenFunction dl_open;
 	LeafDlsymFunction dl_sym;
 	LeafDlcloseFunction dl_close;
 	
+	// Params used when this instance was created
 	LeafParams params;
+	
+	// Current error message. Please note that if the error message isn't
+	// dynamic then Leaf may return a static string instead of using this field.
+	char error_message[LEAF_MAX_ERROR_STRING_SIZE];
 } Leaf;
+
+/**
+ * Structure used for functions that corellate a given program address to a
+ * symbol name and offset, similar to dladdr.
+ */
+typedef struct LeafAddrInfo {
+	const char *name;
+	size_t offset;
+	LeafSym *symbol;
+} LeafAddrInfo;
 
 typedef struct LeafStream {
 	uint8_t *data;
@@ -235,7 +265,6 @@ typedef struct LeafStream {
 #define LEAF_EXTRA_POST (-2)
 
 Leaf *LeafInit(const LeafParams *params);
-bool LeafSetLoaderCallbacks(Leaf *self, LeafDlopenFunction open, LeafDlsymFunction sym, LeafDlcloseFunction close);
 const char *LeafLoad(Leaf *self, LeafStream *stream);
 const char *LeafLoadFromBuffer(Leaf *self, void *contents, size_t length);
 #ifndef LEAF_NO_STDIO
@@ -245,6 +274,8 @@ void LeafDoInit(Leaf *self);
 void *LeafGetEntryPoint(Leaf *self);
 void *LeafSymbolAddr(Leaf *self, const char *symbol_name);
 LeafSym *LeafSymbolInfo(Leaf *self, const char *symbol_name);
+bool LeafGetAddrInfo(Leaf *self, LeafAddrInfo *info, const void *address);
+bool LeafHookPLT(Leaf *self, const char *symbol, void *hook);
 void *LeafGetRealAddr(Leaf *self, size_t virt_addr);
 void *LeafGetSegment(Leaf *self, int64_t index, size_t *segment_size);
 void LeafFinish(Leaf *self);
@@ -270,6 +301,10 @@ void LeafFree(Leaf *self);
  * so for example sections are not relevant to what we do.
  ******************************************************************************/
 
+typedef enum LeafRelocatorFlags {
+	LEAF_RELOC_SYMBOL_ONLY = 1,
+} LeafRelocatorFlags;
+
 // Logging stuff dependent on platform
 #ifndef LEAF_NO_LOGGING
 	#ifdef __ANDROID__
@@ -294,11 +329,24 @@ static inline size_t getpagesize(void) {
 #define MAP_FAILED NULL
 #endif
 
+#if defined(__i386__) || defined(__x86_64__)
 #define SYSV_ABI __attribute__((sysv_abi))
+#else
+#define SYSV_ABI
+#endif
 
-typedef enum LeafRelocatorFlags {
-	LEAF_RELOC_SYMBOL_ONLY = 1,
-} LeafRelocatorFlags;
+
+const char *LeafSetError(Leaf *self, const char *format, ...) {
+	/**
+	 * Set the dynamic error message associated with this Leaf instance.
+	 */
+	
+	va_list args;
+	va_start(args, format);
+	vsnprintf(self->error_message, LEAF_MAX_ERROR_STRING_SIZE, format, args);
+	va_end(args);
+	return self->error_message;
+}
 
 static LeafStream *LeafStreamInit(uint8_t *buffer, size_t size) {
 	/**
@@ -356,10 +404,6 @@ static void *LeafStreamRead(LeafStream *self, size_t count) {
 	return data;
 }
 
-static size_t LeafStreamGetpos(LeafStream *self) {
-	return self->pos;
-}
-
 static void *LeafStreamGetptr(LeafStream *self) {
 	return self->data + self->pos;
 }
@@ -376,7 +420,6 @@ static void LeafStreamFree(LeafStream *self) {
 // Stub functions
 /////////////////
 static SYSV_ABI int Leaf__cxa_atexit(void (*func)(void *), void *arg, void *dso_handle) {
-	LOG("__cxa_atexit(<%p>, <%p>, <%p>)\n", func, arg, dso_handle);
 	return 0;
 }
 
@@ -446,7 +489,7 @@ static void *LeafDlsym(Leaf *self, void *handle, const char *name) {
 }
 
 static void LeafDlclose(Leaf *self, void *handle) {
-	return self->dl_close(self, handle);
+	self->dl_close(self, handle);
 }
 
 #define LEAF_ALIGN_UP(ADDR, ALIGN) ((ADDR) + ((ALIGN) - ((ADDR) % (ALIGN))))
@@ -454,7 +497,12 @@ static void LeafDlclose(Leaf *self, void *handle) {
 #define LEAF_MAP_RWX (PROT_READ | PROT_WRITE | PROT_EXEC)
 #define LEAF_MAP_PRIVANON (MAP_PRIVATE | MAP_ANONYMOUS)
 
-static void *LeafMakeMap(size_t size, size_t alignment, void **handle) {
+#ifndef _WIN32
+static void *LeafMakeMap(size_t size, size_t alignment)
+#else
+static void *LeafMakeMap(size_t size, size_t alignment, void **handle)
+#endif
+{
 	/**
 	 * Makes a RWX, ANON memory map starting at an address aligned for the given
 	 * alignment and that is at least size bytes.
@@ -647,8 +695,8 @@ static size_t LeafSymbolTableLengthFromGnuHash(LeafGnuHashTable *self_) {
 const uint8_t ELF_SIGNATURE[] = {0x7f, 'E', 'L', 'F'};
 
 static bool LeafIsPositionIndependent(Leaf *self, LeafDyn *dyns);
-static void LeafDoRela(Leaf *self, LeafRela *relocs, size_t reloc_count);
-static void LeafDoRel(Leaf *self, LeafRel *relocs, size_t reloc_count);
+static void LeafDoRela(Leaf *self, LeafRela *relocs, size_t reloc_count, bool plt_hooking);
+static void LeafDoRel(Leaf *self, LeafRel *relocs, size_t reloc_count, bool plt_hooking);
 static const char *LeafProcessDynamicSegment(Leaf *self, LeafDyn *dyns);
 static void LeafSolveSymbolTable(Leaf *self);
 
@@ -735,7 +783,7 @@ const char *LeafLoad(Leaf *self, LeafStream *stream) {
 	size_t max_align = 0;
 	bool pie = false;
 	
-	for (size_t i = 0, j = 0; i < phnum; i++) {
+	for (size_t i = 0; i < phnum; i++) {
 		LeafPhdr *phdr = self->phdrs[i];
 		
 		if (phdr->p_type == PT_LOAD) {
@@ -789,7 +837,7 @@ const char *LeafLoad(Leaf *self, LeafStream *stream) {
 		}
 		else {
 #ifndef _WIN32
-			self->block = LeafMakeMap(map_size, max_align, NULL);
+			self->block = LeafMakeMap(map_size, max_align);
 #else
 			self->block = LeafMakeMap(map_size, max_align, &self->block_handle);
 #endif
@@ -1004,6 +1052,7 @@ static const char *LeafProcessDynamicSegment(Leaf *self, LeafDyn *dyns) {
 	
 	// save stuff we might want later
 	self->strtab = strtab;
+	self->strtab_size = strtab_size;
 	self->symtab = symtab;
 	self->sym_count = sym_count;
 	
@@ -1024,17 +1073,23 @@ static const char *LeafProcessDynamicSegment(Leaf *self, LeafDyn *dyns) {
 	
 	// Correct needed library string names
 	for (size_t i = 0; i < self->dl_handle_count; i++) {
-		self->dl_handles[i] += (size_t)strtab;
+		((char **) self->dl_handles)[i] += (size_t)strtab;
 	}
 	
 	// Load dependent libraries
 	for (size_t i = 0; i < self->dl_handle_count; i++) {
 		LOG("Dep lib soname: %s\n", (char *)self->dl_handles[i]);
 		
+		const char *lib_name = self->dl_handles[i];
 		self->dl_handles[i] = LeafDlopen(self, self->dl_handles[i]);
 		
 		if (!self->dl_handles[i]) {
-			LOG("Loading lib failed! Continuing anyways...\n");
+			if (self->params.flags & LEAF_IGNORE_NEEDED_LIB_ERRORS) {
+				LOG("Loading lib failed! Continuing anyways...\n");
+			}
+			else {
+				return LeafSetError(self, "Failed to load dependency %s", lib_name);
+			}
 		}
 	}
 	
@@ -1074,15 +1129,15 @@ static const char *LeafProcessDynamicSegment(Leaf *self, LeafDyn *dyns) {
 	// TODO: There can be both.
 	if (reloc_types == DT_RELA) {
 		LOG("Will preform %zu relocations (DT_RELA)...\n", reloc_count);
-		LeafDoRela(self, relocs, reloc_count);
+		LeafDoRela(self, relocs, reloc_count, false);
 		LOG("Will preform %zu relocations (DT_JMPREL)...\n", plt_reloc_count);
-		LeafDoRela(self, plt_relocs, plt_reloc_count);
+		LeafDoRela(self, plt_relocs, plt_reloc_count, false);
 	}
 	else {
 		LOG("Will preform %zu relocations (DT_REL)...\n", reloc_count);
-		LeafDoRel(self, relocs, reloc_count);
+		LeafDoRel(self, relocs, reloc_count, false);
 		LOG("Will preform %zu relocations (DT_JMPREL)...\n", plt_reloc_count);
-		LeafDoRel(self, plt_relocs, plt_reloc_count);
+		LeafDoRel(self, plt_relocs, plt_reloc_count, false);
 	}
 	
 	// Call init functions
@@ -1095,7 +1150,9 @@ static const char *LeafProcessDynamicSegment(Leaf *self, LeafDyn *dyns) {
 
 typedef void *(*X86IRelativeFunc)(void) SYSV_ABI;
 
-static void LeafDoRela(Leaf *self, LeafRela *relocs, size_t reloc_count) {
+#define PLT_IGNORE if (plt_hooking) { break; }
+
+static void LeafDoRela(Leaf *self, LeafRela *relocs, size_t reloc_count, bool plt_hooking) {
 	for (size_t i = 0; i < reloc_count; i++) {
 		LeafRela *rela = &relocs[i];
 		
@@ -1104,13 +1161,13 @@ static void LeafDoRela(Leaf *self, LeafRela *relocs, size_t reloc_count) {
 		switch (LeafRelocType(rela->r_info)) {
 			// TODO other arches
 #ifdef __aarch64__
-			case R_AARCH64_RELATIVE: {
+			case R_AARCH64_RELATIVE: { PLT_IGNORE
 				// I think this works (?) since all symbols are zero in my case.
 				void *result = LeafGetRealAddr(self, rela->r_addend);
 				*((void **)where) = result;
 				break;
 			}
-			case R_AARCH64_GLOB_DAT:
+			case R_AARCH64_GLOB_DAT: PLT_IGNORE /* fallthrough */
 			case R_AARCH64_JUMP_SLOT: {
 				LeafSym *sym = &self->symtab[LeafRelocSym(rela->r_info)];
 				*((size_t *)where) = sym->st_value + rela->r_addend;
@@ -1118,12 +1175,12 @@ static void LeafDoRela(Leaf *self, LeafRela *relocs, size_t reloc_count) {
 			}
 #endif
 #ifdef __x86_64__
-			case R_X86_64_RELATIVE: {
+			case R_X86_64_RELATIVE: { PLT_IGNORE
 				void *result = LeafGetRealAddr(self, rela->r_addend);
 				*((void **)where) = result;
 				break;
 			}
-			case R_X86_64_IRELATIVE: {
+			case R_X86_64_IRELATIVE: { PLT_IGNORE
 				// R_X86_64_IRELATIVE is similar to R_X86_64_RELATIVE except
 				// that the value [...] is the program address returned by the
 				// function, which takes no arguments, at the address of the
@@ -1133,7 +1190,7 @@ static void LeafDoRela(Leaf *self, LeafRela *relocs, size_t reloc_count) {
 				*((void **)where) = result;
 				break;
 			}
-			case R_X86_64_GLOB_DAT:
+			case R_X86_64_GLOB_DAT: PLT_IGNORE /* fallthrough */
 			case R_X86_64_JUMP_SLOT: {
 				LeafSym *sym = &self->symtab[LeafRelocSym(rela->r_info)];
 				*((size_t *)where) = sym->st_value + rela->r_addend;
@@ -1148,7 +1205,7 @@ static void LeafDoRela(Leaf *self, LeafRela *relocs, size_t reloc_count) {
 	}
 }
 
-static void LeafDoRel(Leaf *self, LeafRel *relocs, size_t reloc_count) {
+static void LeafDoRel(Leaf *self, LeafRel *relocs, size_t reloc_count, bool plt_hooking) {
 	for (size_t i = 0; i < reloc_count; i++) {
 		LeafRel *rel = &relocs[i];
 		
@@ -1157,12 +1214,12 @@ static void LeafDoRel(Leaf *self, LeafRel *relocs, size_t reloc_count) {
 		switch (LeafRelocType(rel->r_info)) {
 			// TODO other arches
 #ifdef __arm__
-			case R_ARM_RELATIVE: {
+			case R_ARM_RELATIVE: { PLT_IGNORE
 				void *result = LeafGetRealAddr(self, *((size_t *) where));
 				*((void **)where) = result;
 				break;
 			}
-			case R_ARM_GLOB_DAT: {
+			case R_ARM_GLOB_DAT: { PLT_IGNORE
 				// <place> = (S + A) | T
 				LeafSym *sym = &self->symtab[LeafRelocSym(rel->r_info)];
 				*((size_t *)where) += (sym->st_value & 1) ? (sym->st_value ^ 1) : sym->st_value;
@@ -1178,16 +1235,16 @@ static void LeafDoRel(Leaf *self, LeafRel *relocs, size_t reloc_count) {
 			}
 #endif
 #ifdef __i386__
-			case R_386_COPY: {
+			case R_386_COPY: { PLT_IGNORE
 				break;
 			}
-			case R_386_RELATIVE: {
+			case R_386_RELATIVE: { PLT_IGNORE
 				// B + A
 				void *result = LeafGetRealAddr(self, *((size_t *) where));
 				*((void **)where) = result;
 				break;
 			}
-			case R_386_GLOB_DAT: {
+			case R_386_GLOB_DAT: { PLT_IGNORE
 				// S
 				LeafSym *sym = &self->symtab[LeafRelocSym(rel->r_info)];
 				*((size_t *)where) = sym->st_value;
@@ -1207,6 +1264,38 @@ static void LeafDoRel(Leaf *self, LeafRel *relocs, size_t reloc_count) {
 		}
 	}
 }
+
+#undef PLT_IGNORE
+
+bool LeafHookPLT(Leaf *self, const char *symbol, void *hook) {
+	/**
+	 * Really bad PLT hooking support.
+	 */
+	
+	LeafSym *sym = LeafSymbolInfo(self, symbol);
+	
+	if (sym) {
+		sym->st_value = (LeafAddr) hook;
+		
+		if (self->reloc_types == DT_REL) {
+			LeafDoRel(self, self->plt_relocs, self->plt_reloc_count, true);
+		}
+		else if (self->reloc_types == DT_RELA) {
+			LeafDoRela(self, self->plt_relocs, self->plt_reloc_count, true);
+		}
+		
+		return true;
+	}
+	
+	return false;
+}
+
+#ifdef LEAF_NEW_RELOCS_CODE
+
+/**
+ * This code is designed to better support PLT hooking and to be more generic
+ * but it hasn't been tested and debugged yet.
+ */
 
 #define OFFSET (((LeafRela *)(relocs))->r_offset)
 #define INFO (((LeafRela *)(relocs))->r_info)
@@ -1314,6 +1403,8 @@ static void LeafPreformRelocations(Leaf *self, uint32_t reloc_type, size_t reloc
 #undef ADDEND
 #undef NON_SYMBOL
 
+#endif // LEAF_NEW_RELOCS_CODE
+
 void LeafSolveSymbolTable(Leaf *self) {
 	LOG("Have %zd symbols, fixing up symbol table...\n", self->sym_count);
 	
@@ -1372,9 +1463,9 @@ void LeafDoInit(Leaf *self) {
 	LOG("Calling %zu init functions...\n", self->init_count);
 	
 	for (size_t i = 0; i < self->init_count; i++) {
-		InitFunc func = self->init_array[i];
+		InitFunc func = (InitFunc) self->init_array[i];
 		
-		LOG("Func addr: <%p>\n", func);
+		LOG("Func addr: <%p>\n", (void *) func);
 		
 		if (func) {
 			func();
@@ -1399,6 +1490,26 @@ const char *LeafLoadFromBuffer(Leaf *self, void *contents, size_t length) {
 }
 
 #ifndef LEAF_NO_STDIO
+static char *LeafMakeLabelFromFileName(const char *path) {
+	const char *filename = path + strlen(path);
+	
+	while (filename != path) {
+#ifndef _WIN32
+		if (*(filename-1) == '/')
+#else
+		if (*(filename-1) == '/' || *(filename-1) == '\\')
+#endif
+		{
+			break;
+		}
+		else {
+			filename--;
+		}
+	}
+	
+	return strdup(filename);
+}
+
 const char *LeafLoadFromFile(Leaf *self, const char *path) {
 	FILE *file = fopen(path, "rb");
 	
@@ -1428,20 +1539,15 @@ const char *LeafLoadFromFile(Leaf *self, const char *path) {
 	
 	free(data);
 	
+	if (!error) {
+		// Note that we don't really care if this fails - we use a fallback
+		// string if needed.
+		self->label = LeafMakeLabelFromFileName(path);
+	}
+	
 	return error;
 }
 #endif
-
-bool LeafSetLoaderCallbacks(Leaf *self, LeafDlopenFunction open, LeafDlsymFunction sym, LeafDlcloseFunction close) {
-	/**
-	 * Set callbacks to use for the dynamic linker instead of the defaults.
-	 */
-	
-	self->dl_open = open ? open : self->dl_open;
-	self->dl_sym = sym ? sym : self->dl_sym;
-	self->dl_close = close ? close : self->dl_close;
-	return true;
-}
 
 void *LeafGetEntryPoint(Leaf *self) {
 	/**
@@ -1481,6 +1587,41 @@ LeafSym *LeafSymbolInfo(Leaf *self, const char *symbol_name) {
 	}
 	
 	return NULL;
+}
+
+bool LeafGetAddrInfo(Leaf *self, LeafAddrInfo *info, const void *address) {
+	/**
+	 * If the given address points to part of the loaded binary, then this
+	 * function gets information about the symbol that correlates with
+	 * that address, or failing that, the offset from the base address.
+	 * This is useful for backtraces.
+	 */
+	
+	const size_t addr = (size_t) address;
+	
+	if ((addr >= (size_t) self->block) && (addr < (size_t)(self->block + self->block_size))) {
+		for (size_t i = 0; i < self->sym_count; i++) {
+			const size_t start = self->symtab[i].st_value;
+			const size_t end = start + self->symtab[i].st_size;
+			
+			if (addr >= start && addr < end) {
+				info->name = self->strtab + self->symtab[i].st_name;
+				info->offset = addr - start;
+				info->symbol = &self->symtab[i];
+				return true;
+			}
+		}
+		
+		info->name = self->label ? self->label : "<binary>";
+		info->offset = addr - ((size_t) self->block);
+		info->symbol = NULL;
+		return true;
+	}
+	
+	info->name = "";
+	info->offset = 0;
+	info->symbol = NULL;
+	return false;
 }
 
 void *LeafGetSegment(Leaf *self, int64_t index, size_t *segment_size) {
@@ -1532,9 +1673,9 @@ void LeafFinish(Leaf *self) {
 	
 	// remember: run them backwards
 	for (size_t i = 1; i <= self->fini_count; i++) {
-		FiniFunc func = self->fini_array[self->fini_count - i];
+		FiniFunc func = (FiniFunc) self->fini_array[self->fini_count - i];
 		
-		LOG("Func addr: <%p>\n", func);
+		LOG("Func addr: <%p>\n", (void *) func);
 		
 		if (func) {
 			func();
@@ -1574,6 +1715,7 @@ void LeafFree(Leaf *self) {
 #endif
 	
 	free(self->segments);
+	free(self->label);
 	
 	// Everything else is just a pointer to something in the loaded program
 	// memory...

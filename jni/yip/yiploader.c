@@ -100,10 +100,6 @@ static void *YipHookFunction_LeafHookImpl(void *function, size_t function_size, 
 	
 	return NULL;
 }
-#else
-static bool YipLoader_HookInit(void) {
-	return true;
-}
 #endif
 
 static void *YipReplaceFunction_DetoursImpl(void *function, size_t function_size, void *hook) {
@@ -113,7 +109,7 @@ static void *YipReplaceFunction_DetoursImpl(void *function, size_t function_size
 	
 	LeafDetourAlloc alloc_info = {
 		.context = &gPreSegmentAllocator,
-		.func = (void *) YipLoader_LinearAllocator_Alloc,
+		.func = (LeafDetourNearBlockFunction) YipLoader_LinearAllocator_Alloc,
 	};
 	
 	LeafDetour discarded;
