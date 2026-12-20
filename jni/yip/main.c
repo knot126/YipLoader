@@ -39,6 +39,8 @@ void android_main(struct android_app *app) {
 	const char *status;
 	
 #ifdef ANDROID
+	app_dummy();
+	
 	// Set gApp to android app structure. If we're not on Android, this will be
 	// set later by the CSM.
 	gApp = app;

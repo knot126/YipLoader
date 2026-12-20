@@ -264,6 +264,7 @@ typedef struct LeafStream {
 #define LEAF_EXTRA_PRE (-1)
 #define LEAF_EXTRA_POST (-2)
 
+#ifndef LEAF_NO_FUNCTION_DECLARATIONS
 Leaf *LeafInit(const LeafParams *params);
 const char *LeafLoad(Leaf *self, LeafStream *stream);
 const char *LeafLoadFromBuffer(Leaf *self, void *contents, size_t length);
@@ -280,6 +281,7 @@ void *LeafGetRealAddr(Leaf *self, size_t virt_addr);
 void *LeafGetSegment(Leaf *self, int64_t index, size_t *segment_size);
 void LeafFinish(Leaf *self);
 void LeafFree(Leaf *self);
+#endif
 
 #ifdef LEAF_IMPLEMENTATION
 

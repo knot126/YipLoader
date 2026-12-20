@@ -2,32 +2,33 @@
  * The YipLoader API as used by mods
  */
 
+// Unfortunately since the API is expressed as regular function declarations
+// interally but function pointers externally we need to hack around things
+// resulting in this kind of ugly header setup...
+
 #ifndef _YIP_LOADER_H_
 #define _YIP_LOADER_H_
 
 #if defined(_WIN32) && !defined(LEAF_INCLUDE_ELF_HEADER)
-#define LEAF_INCLUDE_ELF_HEADER
+	#define LEAF_INCLUDE_ELF_HEADER
+#endif
+
+// We declare the subset of functions that mods can use ourselves as function pointers
+#ifndef _YIP_LOADER_INTERNAL_H_
+	#define LEAF_NO_FUNCTION_DECLARATIONS
 #endif
 
 #include <stdint.h>
 #include <stddef.h>
 #include <stdbool.h>
 
-#if !defined(YIPLOADER_NO_FUNCTION_POINTERS) && !defined(YIPLOADER_NO_FUNCTION_DECLARATIONS)
 #include "extern/leaf.h"
-#include "extern/leaf_detours.h"
-#else
-struct Leaf;
-struct LeafDetour;
-struct LeafSym;
-struct LeafAddrInfo;
-typedef struct Leaf Leaf;
-typedef struct LeafDetour LeafDetour;
-typedef struct LeafSym LeafSym;
-typedef struct LeafAddrInfo LeafAddrInfo;
-#endif
 
-#ifndef ANDROID
+// Mods can't use Leaf detours directly though it would be nice not to include
+// delcarations for something that is unavailable...
+#include "extern/leaf_detours.h" 
+
+#if defined(__i386__) || defined(__x86_64__)
 #define called_from_game __attribute__((sysv_abi))
 #else
 #define called_from_game
@@ -139,7 +140,21 @@ typedef void (*YipCsmDestroyFunc)(void);
  */
 typedef LeafDetour YipDetour;
 
-#if !defined(YIPLOADER_NO_FUNCTION_POINTERS) && !defined(YIPLOADER_NO_FUNCTION_DECLARATIONS)
+#ifndef YIPLOADER_NO_FUNCTION_POINTERS
+	#ifdef _YIP_LOADER_INTERNAL_H_
+		// Normal function declarations for users from YipLoader
+		#define YIPSTUB_EXPORT
+		#define YIPSTUB_FUNC(NAME) NAME
+	#else
+		// Extern function pointers for users outside of YipLoader
+		#define YIPSTUB_EXPORT extern
+		#define YIPSTUB_FUNC(NAME) (*NAME)
+	#endif
+	
+	#include "yipstub.h"
+#endif
+
+#if 0
 // Find the loaded address of a symbol given its name.
 void *YipLookupSymbol(const char *symbol);
 
