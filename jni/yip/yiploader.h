@@ -82,6 +82,9 @@ typedef struct YipModInit {
 	uint32_t flags;
 } YipModInit;
 
+typedef const char **YipModReplacements;
+typedef const char **YipModPointers;
+
 /**
  * Init, tick and destroy mod function types
  */
@@ -144,6 +147,10 @@ bool YipDetourFunctionAt(YipDetour *self, size_t vaddr, size_t funcsize, void *d
 bool YipDetourFunctionPointer(YipDetour *self, void *funcptr, size_t funcsize, void *detour);
 
 void YipDetourSwap(YipDetour *self);
+
+// Hook an imported function (that is, one from a system library) by changing
+// the address in the Procedure Linkage Table.
+void *YipHookPLT(const char *symbol, void *hook);
 
 // Raw patching
 bool YipPatch(size_t vaddr, YipBuffer buffer);

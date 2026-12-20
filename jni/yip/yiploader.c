@@ -229,6 +229,15 @@ void YipDetourSwap(YipDetour *self) {
 	LeafDetourSwap(self);
 }
 
+void *YipHookPLT(const char *symbol, void *hook) {
+	/**
+	 * Hook a PLT entry. This can be used to hook imported functions (those not
+	 * in the lib itself) very effectively.
+	 */
+	
+	return LeafHookPLT(gLeaf, symbol, hook);
+}
+
 bool YipPatch(size_t vaddr, YipBuffer buffer) {
 	/**
 	 * Patch the bytes starting at the virtual address vaddr by replacing them
@@ -306,6 +315,7 @@ void YipLoader_FillFunctionPointers(Module *mod) {
 	FILL(YipDetourFunctionAt);
 	FILL(YipDetourFunctionPointer);
 	FILL(YipDetourSwap);
+	FILL(YipHookPLT);
 	FILL(YipPatch);
 	FILL(YipPatchv2);
 	FILL(YipAllocate);

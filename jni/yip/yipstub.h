@@ -23,5 +23,6 @@ bool  (*YipDetourFunction)(YipDetour *self, const char *symbol, void *detour);
 bool  (*YipDetourFunctionAt)(YipDetour *self, size_t vaddr, size_t funcsize, void *detour);
 bool  (*YipDetourFunctionPointer)(YipDetour *self, void *funcptr, size_t funcsize, void *detour);
 void  (*YipDetourSwap)(YipDetour *self);
+void *(*YipHookPLT)(const char *symbol, void *hook);
 
 #endif // __YIPSTUB_H

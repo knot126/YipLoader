@@ -173,6 +173,62 @@ size_t YipLoader_CountMods(void) {
 	return count;
 }
 
+void YipLoader_DoModReplacementsAndFillGamePointers(Module *mod) {
+	/**
+	 * If the symbol 'mod_replacements' points to a NULL-terminated array of
+	 * pointers to strings, then any symbols matching those strings are
+	 * automatically replaced by YipLoader without needing to call
+	 * YipHookFunction().
+	 * 
+	 * If the symbol 'mod_pointers' points to a NULL-terminated array of
+	 * pointers to strings, then any symbols matching those strings
+	 * automatically have their pointers filled by YipLoader without having to
+	 * call YipLookupSymbol().
+	 * 
+	 * This function is similar to what happens in the CSM except that the CSM
+	 * interface was designed a bit earlier than this one so it's a bit messier.
+	 */
+	
+	YipModReplacements mod_replacements = YipLoader_Module_FindSymbol(mod, "mod_replacements");
+	
+	if (mod_replacements) {
+		for (size_t i = 0; mod_replacements[i] != NULL; i++) {
+			void *new_func = YipLoader_Module_FindSymbol(mod, mod_replacements[i]);
+			
+			if (!new_func) {
+				LogW("Could not find symbol '%s' for replacement in mod.", mod_replacements[i]);
+				continue;
+			}
+			
+			if (!YipHookFunction(mod_replacements[i], new_func, true)) {
+				LogW("Could not replace symbol '%s' in game.", mod_replacements[i]);
+			}
+		}
+	}
+	
+	YipModPointers mod_pointers = YipLoader_Module_FindSymbol(mod, "mod_pointers");
+	
+	if (mod_pointers) {
+		for (size_t i = 0; mod_pointers[i] != NULL; i++) {
+			void **pointer = (void **) YipLoader_Module_FindSymbol(mod, mod_pointers[i]);
+			
+			if (!pointer) {
+				LogW("Could not find symbol '%s' for filling in the mod itself.", mod_pointers[i]);
+				continue;
+			}
+			
+			void *symbol = YipLookupSymbol(mod_pointers[i]);
+			
+			if (!symbol) {
+				LogW("Could not find symbol '%s' for filling in the game.", mod_pointers[i]);
+				continue;
+			}
+			
+			*pointer = symbol;
+		}
+	}
+}
+
 typedef struct {
 	size_t current_index;
 } ModLoadingContext;
@@ -201,6 +257,9 @@ void YipLoader_LoadMods_Iter(ModLoadingContext *self, const char *name) {
 	// fill in function pointers
 	void YipLoader_FillFunctionPointers(Module *mod);
 	YipLoader_FillFunctionPointers(mod);
+	
+	// fill pointers from the game and replace functions in mod_* lists
+	YipLoader_DoModReplacementsAndFillGamePointers(mod);
 	
 	info->handle = mod;
 	mods[self->current_index] = info;
