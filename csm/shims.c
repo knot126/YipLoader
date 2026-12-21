@@ -1770,6 +1770,7 @@ ANDROID_ABI int PREFIX(ALooper_pollAll)(int timeoutMillis, int* outFd, int* outE
 		
 		if (title) {
 			CMWindow_setTitle(gWindow, title);
+			free(title);
 		}
 		
 		gApp->window = (ANativeWindow *) gWindow;
