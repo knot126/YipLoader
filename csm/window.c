@@ -182,7 +182,7 @@ CMWindow *CMWindow_create(const char *fallbackTitle, struct android_app *app) {
 	CMWindow *self = malloc(sizeof *self);
 	
 	if (!self) {
-		fprintf(stderr, "[CM] Could not allocate memory for window\n");
+		FatalError("Could not allocate memory for window");
 		return NULL;
 	}
 	
@@ -194,11 +194,11 @@ CMWindow *CMWindow_create(const char *fallbackTitle, struct android_app *app) {
 	int error = CMWindow_getConfig(&x, &y, &fullScreenDisplay);
 	
 	if (error) {
-		fprintf(stderr, "[CM] CMWindow_getConfig error %d\n", error);
+		FatalError("CMWindow_getConfig error %d\n", error);
 		return NULL;
 	}
 	
-	fprintf(stderr, "[CM] Window Config x=%d  y=%d  fullscreen monitor=<%p>\n", x, y, fullScreenDisplay);
+	fprintf(stderr, "[CM] Window Config x=%d  y=%d  fullscreen monitor=<%p>", x, y, fullScreenDisplay);
 	
 	glfwWindowHint(GLFW_CLIENT_API, GLFW_OPENGL_ES_API);
 	glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 2);
@@ -208,7 +208,9 @@ CMWindow *CMWindow_create(const char *fallbackTitle, struct android_app *app) {
 	
 	if (!self->window) {
 		free(self);
-		fprintf(stderr, "[CM] Could not create glfw window\n");
+		const char *msg;
+		int code = glfwGetError(&msg);
+		FatalError("Could not create GLFW window (code %d): %s", code, msg);
 		return NULL;
 	}
 	
@@ -222,7 +224,7 @@ CMWindow *CMWindow_create(const char *fallbackTitle, struct android_app *app) {
 	if (!gladLoadGLES2((GLADloadfunc) glfwGetProcAddress)) {
 		glfwDestroyWindow(self->window);
 		free(self);
-		fprintf(stderr, "[CM] Could not load GLESv2\n");
+		FatalError("Could not load OpenGL ES 2.0");
 		return NULL;
 	}
 	
