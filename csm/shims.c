@@ -518,6 +518,9 @@ ANDROID_ABI void PREFIX(__assert2)(const char * param0,  int param1,  const char
 ANDROID_ABI int PREFIX(dl_iterate_phdr)(int (*param0)(struct android_dl_phdr_info*, size_t, void*), void* param1) {
 	// TODO: We don't really need it since its only used for exceptions, and
 	// nothing in smash hit will ever throw an exception
+	// EDIT: That might not be true. I think the xml parsing library can
+	// sometimes.
+	FatalError("Something in Smash Hit has thrown an exception! For technical reasons, YipLoader cannot handle exceptions, so the game will now exit.\n\nThis is most likely the XML parsing library complaining about invalid XML, as it is one of the few things in the game that can throw exceptions from time to time. If you recently edited an XML-based asset, make sure it doesn't contain any syntax errors.");
 	return -1;
 }
 // --------
