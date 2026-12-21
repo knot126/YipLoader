@@ -178,7 +178,7 @@ static int CMWindow_getConfig(int *x, int *y, GLFWmonitor **fullScreenDisplay) {
 	return 0;
 }
 
-CMWindow *CMWindow_create(const char *fallbackTitle, struct android_app *app) {
+CMWindow *CMWindow_create(const char *title, struct android_app *app) {
 	CMWindow *self = malloc(sizeof *self);
 	
 	if (!self) {
@@ -204,7 +204,7 @@ CMWindow *CMWindow_create(const char *fallbackTitle, struct android_app *app) {
 	glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 2);
 	glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 0);
 	glfwWindowHint(GLFW_RESIZABLE, 0);
-	self->window = glfwCreateWindow(x, y, fallbackTitle, fullScreenDisplay, NULL);
+	self->window = glfwCreateWindow(x, y, title, fullScreenDisplay, NULL);
 	
 	if (!self->window) {
 		free(self);
@@ -255,6 +255,10 @@ void CMWindow_setWindowIcon(CMWindow *self, const char *path) {
 	glfwSetWindowIcon(self->window, 1, &icon);
 	
 	free(data);
+}
+
+void CMWindow_setTitle(CMWindow *self, const char *title) {
+	glfwSetWindowTitle(self->window, title);
 }
 
 float CMWindow_getX(CMWindow *self) {

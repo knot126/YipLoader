@@ -1672,6 +1672,83 @@ int firstTime = 1;
 extern struct android_app *gApp;
 extern const char *gBasePath;
 
+#define CM_APP_STRING_PATH "/res/values/strings.xml"
+#define CM_APP_NAME_START "<string name=\"app_name\">"
+#define CM_APP_NAME_END "</string>"
+
+static char *cm_strndup(const char *string, size_t n) {
+	const size_t str_len = strlen(string);
+	char *new = malloc(str_len + 1);
+	
+	if (!new) {
+		return NULL;
+	}
+	
+	const size_t bytes_to_copy = (n > str_len) ? str_len : n;
+	
+	memcpy(new, string, bytes_to_copy);
+	new[bytes_to_copy] = '\0';
+	return new;
+}
+
+static char *CM_getAppDisplayName(void) {
+	// TODO split this off into its own module along with the app icon info
+	char strings_path[strlen(gBasePath) + strlen(CM_APP_STRING_PATH) + 1];
+	strcpy(strings_path, gBasePath);
+	strcat(strings_path, CM_APP_STRING_PATH);
+	
+	struct stat file_info;
+	
+	if (stat(strings_path, &file_info)) {
+		return NULL;
+	}
+	
+	// Allocate buffer to store xml contents temporarily
+	char *buf = (char *) malloc(file_info.st_size + 1);
+	
+	if (!buf) {
+		return NULL;
+	}
+	
+	FILE *xml = fopen(strings_path, "rb");
+	
+	if (!xml) {
+		free(buf);
+		return NULL;
+	}
+	
+	if (fread(buf, 1, file_info.st_size, xml) != file_info.st_size) {
+		fclose(xml);
+		free(buf);
+		return NULL;
+	}
+	
+	buf[file_info.st_size] = '\0';
+	fclose(xml);
+	
+	char *start = strstr(buf, CM_APP_NAME_START);
+	
+	if (!start) {
+		free(buf);
+		return NULL;
+	}
+	
+	start += strlen(CM_APP_NAME_START);
+	
+	char *end = strstr(start, CM_APP_NAME_END);
+	
+	if (!end) {
+		free(buf);
+		return NULL;
+	}
+	
+	char *title = cm_strndup(start, (size_t)end - (size_t)start);
+	
+	free(buf);
+	
+	return title;
+}
+
 ANDROID_ABI int PREFIX(ALooper_pollAll)(int timeoutMillis, int* outFd, int* outEvents, void** outData) {
 	/* DO EVENT PROCESSING HERE */
 	if (firstTime) {
@@ -1687,6 +1764,13 @@ ANDROID_ABI int PREFIX(ALooper_pollAll)(int timeoutMillis, int* outFd, int* outE
 		strcpy(windowIconPath, gBasePath);
 		strcat(windowIconPath, "/res/drawable/icon.png");
 		CMWindow_setWindowIcon(gWindow, windowIconPath);
+		
+		// Try to set window title
+		char *title = CM_getAppDisplayName();
+		
+		if (title) {
+			CMWindow_setTitle(gWindow, title);
+		}
 		
 		gApp->window = (ANativeWindow *) gWindow;
 		gApp->onAppCmd(gApp, APP_CMD_INIT_WINDOW);
