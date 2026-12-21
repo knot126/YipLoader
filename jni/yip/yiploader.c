@@ -145,6 +145,8 @@ void *YipHookFunction(const char *symbol, void *hook, bool replace) {
 	else {
 #ifdef ANDROID
 		return YipHookFunction_LeafHookImpl((void *) sym_info->st_value, sym_info->st_size, hook);
+#else
+		LogW("Failed to hook function '%s': this type of hook is not supported on this arch", symbol);
 #endif
 	}
 	
@@ -173,6 +175,8 @@ void *YipHookFunctionAt(size_t vaddr, void *hook, bool replace) {
 	else {
 #ifdef ANDROID
 		return YipHookFunction_LeafHookImpl(function, 0xffffff, hook);
+#else
+		LogW("Failed to hook function at <game>+0x%x: this type of hook is not supported on this arch", vaddr);
 #endif
 	}
 	
@@ -190,6 +194,8 @@ void *YipHookFunctionPointer(void *funcptr, void *hook, bool replace) {
 	else {
 #ifdef ANDROID
 		return YipHookFunction_LeafHookImpl(funcptr, 0xffffff, hook);
+#else
+		LogW("Failed to hook function at <%p>: this type of hook is not supported on this arch", funcptr);
 #endif
 	}
 	

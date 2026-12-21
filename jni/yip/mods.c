@@ -291,7 +291,7 @@ void YipLoader_InitMods(void) {
 			int status = mod_init(init_info);
 			
 			if (status) {
-				YipLoader_FatalError("Initialising mod at index %zu failed: error code %s", i, status);
+				YipLoader_FatalError("Initialising mod at index %zu failed: error code %d", i, status);
 			}
 		}
 	}

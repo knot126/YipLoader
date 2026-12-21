@@ -26,6 +26,8 @@
 
 #include <stdlib.h>
 #include <stdio.h>
+#include <stdint.h>
+#include <stdbool.h>
 #include "log.h"
 
 #ifdef _WIN32
@@ -97,6 +99,32 @@ int YipLoader_GetAppSDK(void) {
 
 #endif
 
+// If possible, we dynamically load SDL to show a dialogue, otherwise we just
+// log to console.
+#ifdef __linux__
+#include <dlfcn.h>
+
+typedef uint32_t SDL_MessageBoxFlags;
+#define SDL_MESSAGEBOX_ERROR                    0x00000010u
+typedef bool (*SDL_ShowSimpleMessageBoxFunc)(SDL_MessageBoxFlags flags, const char *title, const char *message, void *window);
+
+void YipLoader_TryToShowDialougeBoxOnLinux(const char *message) {
+	SDL_ShowSimpleMessageBoxFunc SDL_ShowSimpleMessageBox;
+	
+	void *sdl3 = dlopen("libSDL3.so", RTLD_NOW | RTLD_LOCAL);
+	
+	if (sdl3) {
+		SDL_ShowSimpleMessageBox = (SDL_ShowSimpleMessageBoxFunc) dlsym(sdl3, "SDL_ShowSimpleMessageBox");
+		
+		if (SDL_ShowSimpleMessageBox) {
+			SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "RipLoader", message, NULL);
+		}
+		
+		dlclose(sdl3);
+	}
+}
+#endif
+
 #define MAX_FATAL_ERROR_MESSAGE_SIZE 2048
 
 void YipLoader_FatalError(const char *format, ...) {
@@ -107,9 +135,10 @@ void YipLoader_FatalError(const char *format, ...) {
 	va_end(args);
 	
 #ifdef _WIN32
-	MessageBoxExA(NULL, fatal_error_buf, "RipLoader (YipLoader Error)", MB_OK | MB_ICONERROR, 0);
+	MessageBoxExA(NULL, fatal_error_buf, "RipLoader", MB_OK | MB_ICONERROR, 0);
 #else
-	LogF("%s", fatal_error_buf);
+	YipLoader_TryToShowDialougeBoxOnLinux(fatal_error_buf);
+	printf("[YipLoader Fatal Error] %s\n", fatal_error_buf);
 #endif
 	
 	exit(EXIT_FAILURE);
