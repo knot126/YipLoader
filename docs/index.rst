@@ -21,3 +21,4 @@ Android games that provides a minimal but functional API.
    mods
    csm
    changes
+   third_party_licenses
