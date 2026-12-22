@@ -26,7 +26,7 @@ YipLoader SDK to generate a project:
 You will be asked for some basic information about your mod, then your mod files
 will be generated.
 
-Data Types
+Structures
 ==========
 
 .. c:struct:: YipBuffer
@@ -103,18 +103,38 @@ Data Types
    
    .. c:member:: YipModInfo *next
       
-      .. warning:: Do not modify this yourself.
-      
-      Next mod in the chain
+      .. version-removed:: 0.2.0
+         
+         YipLoader now keeps an array of pointers to :struct:`YipModInfo`
+         structures, making the linked list unneeded. This space could be reused
+         in the future for book-keeping purposes.
 
    .. note:: This structure may contain more fields; however, they are internal
              to YipLoader and should generally not be accessed by mods.
 
-.. c:type:: void (*YipModConstructor)(void)
+.. c:struct:: YipModInit
    
-   .. note:: You will probably never need to reference this type directly.
+   This structure contains various information that a mod might like to know,
+   like the ``android_app`` struct and the Leaf instance used to load the game.
+   A pointer to a dynamically allocated structure of this type is passed to
+   ``mod_init()`` and can be safely kept around as it is not freed by YipLoader.
    
-   This is the interface of the ``mod_init()`` function.
+   .. c:member:: struct android_app *app
+      
+      Pointer to the app's ``android_app`` structure. On PC, this may be mostly
+      NULL pointers according to the compatibility module's needs.
+   
+   .. c:member:: Leaf *leaf
+      
+      The Leaf instance used to load the main game.
+   
+   .. c:member:: uint32_t loader_version
+      
+      An integer encoding the version of YipLoader in use.
+   
+   .. c:member:: uint32_t flags
+      
+      A reserved flags field. This is currently unused and will be set to zero.
 
 .. c:enum:: YipMemoryRegion
    
@@ -129,11 +149,27 @@ Data Types
       
       Region of memory just after the ELF data, usually after the data segment.
 
+Function Types
+==============
+
+.. note:: You will probably never need to use these types directly.
+
+.. c:type:: int (*YipModInitFunc)(YipModInit *info)
+   
+   This is the interface of the ``mod_init()`` function. This is a function which,
+   if present in your mod, will be called once on game startup.
+
+.. c:type:: void (*YipModDestroyFunc)(void)
+   
+   This is the interface to the mod destroy function. Currently, it is unused,
+   but in the future it is planned that YipLoader will attempt to call
+   ``mod_destroy()`` for every mod just before the game exits.
+
 Functions
 =========
 
-Modification
-------------
+Hooking
+-------
 
 .. c:function:: void *YipLookupSymbol(const char *symbol)
    
@@ -226,7 +262,20 @@ Modification
 
 .. c:function:: void YipDetourSwap(YipDetour *self)
    
-   Toggle the detour on and off.
+   Toggle the detour on and off. The default state for a detour is to be on.
+
+.. c:function:: void *YipHookPLT(const char *symbol, void *hook)
+   
+   Hook the Procedure Linkage Table entry for the given symbol. This has the
+   effect of redirecting all references to the given symbol to the given hook.
+   
+   :param symbol: Symbol name of function to hook
+   :param hook: Function that will be called instead of the original
+   :returns: Pointer to the original function in the PLT, or NULL if hooking was
+             not successful
+
+Patching
+--------
 
 .. c:function:: bool YipPatch(size_t vaddr, YipBuffer buffer)
 
