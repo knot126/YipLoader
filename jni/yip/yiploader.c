@@ -303,9 +303,9 @@ void *YipAllocate(YipMemoryRegion region, size_t size) {
 }
 
 #define FILL(SYM) { \
-	void **ptr = YipLoader_Module_FindSymbol(mod, #SYM); \
+	size_t *ptr = YipLoader_Module_FindSymbol(mod, #SYM); \
 	if (ptr) { \
-		*ptr = (void *) &SYM; \
+		*ptr = (size_t) (void *) SYM; \
 	} \
 	else { \
 		LogW("Couldn't load symbol %s (at <%p>) into mod's function table: %s", #SYM, &SYM, YipLoader_Module_GetLastError()); \
