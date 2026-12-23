@@ -9,6 +9,7 @@ typedef struct CMWindow {
 	GLFWwindow *window;
 	struct android_app *app;
 	AInputEvent fakeTouchEvent;
+	AInputEvent fakeKeyEvent;
 	int isDown;
 } CMWindow;
 

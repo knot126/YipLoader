@@ -71,14 +71,14 @@ int mapGlfwActionToAndroidAction[] = {
 void cm_process_key(GLFWwindow *window, int key, int scancode, int action, int mods) {
 	CMWindow *self = glfwGetWindowUserPointer(window);
 	
-	self->fakeTouchEvent.type = AINPUT_EVENT_TYPE_KEY;
-	self->fakeTouchEvent.source = AINPUT_SOURCE_CLASS_BUTTON;
-	self->fakeTouchEvent.action = mapGlfwActionToAndroidAction[action];
-	self->fakeTouchEvent.keyCode = gGlfwToAndroidKeymap[key];
-	self->fakeTouchEvent.modifiers = mapKeyModifiers(mods);
+	self->fakeKeyEvent.type = AINPUT_EVENT_TYPE_KEY;
+	self->fakeKeyEvent.source = AINPUT_SOURCE_CLASS_BUTTON;
+	self->fakeKeyEvent.action = mapGlfwActionToAndroidAction[action];
+	self->fakeKeyEvent.keyCode = gGlfwToAndroidKeymap[key];
+	self->fakeKeyEvent.modifiers = mapKeyModifiers(mods);
 	
-	if (self->fakeTouchEvent.keyCode) {
-		self->app->onInputEvent(self->app, &self->fakeTouchEvent);
+	if (self->fakeKeyEvent.keyCode) {
+		self->app->onInputEvent(self->app, &self->fakeKeyEvent);
 	}
 }
 
