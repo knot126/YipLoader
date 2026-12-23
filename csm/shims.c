@@ -760,7 +760,7 @@ ANDROID_ABI void PREFIX(qsort)(void * param0,  size_t param1,  size_t param2,  i
 
 ANDROID_ABI long PREFIX(lrand48)(void) {
 	gRand48.n = (gRand48.a * gRand48.n + gRand48.c) & 0xffffffffffffL;
-	return (long) (gRand48.n & 0x7fffffff);
+	return (long) ((gRand48.n >> 16) & 0x7fffffff);
 	// NOTE: For a fun bug, try removing the & 0x7fffffff :)
 }
 // --------
