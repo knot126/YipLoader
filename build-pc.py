@@ -79,6 +79,7 @@ CSM_FILES = [
 	'window.c',
 	'module.c',
 	'config.c',
+	'keymap.c',
 	'vendor/gles2.c',
 	'setjmp-x86.S'
 ]

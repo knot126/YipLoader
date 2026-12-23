@@ -10,6 +10,7 @@
 
 #include "config.h"
 #include "util.h"
+#include "keymap.h"
 
 #define STBI_ONLY_PNG
 #define STB_IMAGE_IMPLEMENTATION
@@ -57,6 +58,26 @@ void cm_process_mouse_position(GLFWwindow *window, double x, double y) {
 		self->fakeTouchEvent.type = AINPUT_EVENT_TYPE_MOTION;
 		self->fakeTouchEvent.source = AINPUT_SOURCE_CLASS_POINTER;
 		self->fakeTouchEvent.action = AMOTION_EVENT_ACTION_MOVE;
+		self->app->onInputEvent(self->app, &self->fakeTouchEvent);
+	}
+}
+
+int mapGlfwActionToAndroidAction[] = {
+	[GLFW_PRESS] = AKEY_EVENT_ACTION_DOWN,
+	[GLFW_RELEASE] = AKEY_EVENT_ACTION_UP,
+	[GLFW_REPEAT] = AKEY_EVENT_ACTION_MULTIPLE,
+};
+
+void cm_process_key(GLFWwindow *window, int key, int scancode, int action, int mods) {
+	CMWindow *self = glfwGetWindowUserPointer(window);
+	
+	self->fakeTouchEvent.type = AINPUT_EVENT_TYPE_KEY;
+	self->fakeTouchEvent.source = AINPUT_SOURCE_CLASS_BUTTON;
+	self->fakeTouchEvent.action = mapGlfwActionToAndroidAction[action];
+	self->fakeTouchEvent.keyCode = gGlfwToAndroidKeymap[key];
+	self->fakeTouchEvent.modifiers = mapKeyModifiers(mods);
+	
+	if (self->fakeTouchEvent.keyCode) {
 		self->app->onInputEvent(self->app, &self->fakeTouchEvent);
 	}
 }
@@ -219,6 +240,7 @@ CMWindow *CMWindow_create(const char *title, struct android_app *app) {
 	glfwSetCursorPosCallback(self->window, cm_process_mouse_position);
 	glfwSetWindowSizeCallback(self->window, cm_process_window_size_change);
 	glfwSetWindowFocusCallback(self->window, cm_process_window_focus);
+	glfwSetKeyCallback(self->window, cm_process_key);
 	glfwMakeContextCurrent(self->window);
 	
 	if (!gladLoadGLES2((GLADloadfunc) glfwGetProcAddress)) {

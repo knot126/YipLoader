@@ -1621,8 +1621,7 @@ ANDROID_ABI float PREFIX(AMotionEvent_getY)(const AInputEvent* motion_event, siz
 // --------
 
 ANDROID_ABI int32_t PREFIX(AKeyEvent_getAction)(const AInputEvent* key_event) {
-	UNKNOWN_FUNC(AKeyEvent_getAction);
-	return 0;
+	return key_event->action;
 }
 // --------
 
@@ -1632,8 +1631,7 @@ ANDROID_ABI int32_t PREFIX(AInputEvent_getSource)(const AInputEvent* event) {
 // --------
 
 ANDROID_ABI int32_t PREFIX(AKeyEvent_getKeyCode)(const AInputEvent* key_event) {
-	UNKNOWN_FUNC(AKeyEvent_getKeyCode);
-	return 0;
+	return key_event->keyCode;
 }
 // --------
 
