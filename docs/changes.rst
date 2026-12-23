@@ -25,7 +25,7 @@ Release 0.2.0
 - Mods should no longer link against YipLoader directly. They should now instead
   include a header which declares function pointers to all exposed YipLoader
   functionality, which YipLoader will fill with the correct function addresses
-  autoatmically.
+  automatically.
 - Removed ``YipGetAndroidAppStruct()``, ``YipGetLeafInstance()``,
   ``YipGetGameName()`` and ``YipGetModList()``. For the former two, you
   can now use the YipModInfo struct that's passed to ``mod_init``. As for the
