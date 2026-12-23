@@ -44,6 +44,10 @@ void android_main(struct android_app *app) {
 	// Set gApp to android app structure. If we're not on Android, this will be
 	// set later by the CSM.
 	gApp = app;
+#else
+	printf("======================\n");
+	printf("YipLoader starting up!\n");
+	printf("======================\n");
 #endif
 	
 	// Early shim init

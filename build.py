@@ -20,4 +20,4 @@ if not status:
 	if "--package" in sys.argv:
 		version = Path("RELEASE").read_text().strip()
 		print(f"Package release as version {version}...")
-		shutil.make_archive(f"yiploader-v{version}-libs", "zip", "./libs")
+		shutil.make_archive(f"YipLoader-Android-{version}", "zip", "./libs")
