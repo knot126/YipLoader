@@ -5,7 +5,7 @@ Changelog
 Release 0.2.0
 =============
 
-*Upcoming*
+*23 December 2026*
 
 .. warning::
    
