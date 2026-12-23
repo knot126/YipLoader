@@ -55,7 +55,7 @@ GCC_STACK = "-mpreferred-stack-boundary=4 -mincoming-stack-boundary=2 -Xlinker -
 if LOADER:
 	if LINUX:
 		print("\n### LINUX LOADER ###\n")
-		if os.system(f'clang -rdynamic -m32 -g -Wall -Wpedantic -o build-pc/{YIPLOADER_BASE_NAME}32 {" ".join([f"jni/yip/" + f for f in FILES])}'):
+		if os.system(f'clang -m32 -g -Wall -Wpedantic -o build-pc/{YIPLOADER_BASE_NAME}32 {" ".join([f"jni/yip/" + f for f in FILES])}'):
 			failed += 1
 	
 	if WINDOWS:
