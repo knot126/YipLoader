@@ -90,8 +90,11 @@ void android_main(struct android_app *app) {
 
 #ifndef ANDROID
 #include "args.h"
+#include "debug.h"
 
 int main(int argc, const char *argv[]) {
+	YipLoader_SetupDebug();
+	
 	YipLoader_ParseArguments(argc, argv);
 	
 	android_main(NULL);

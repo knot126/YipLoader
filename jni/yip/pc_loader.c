@@ -50,6 +50,8 @@ Module *gCompatibilityModuleHandle;
 YipLoader_LinearAllocator gPreSegmentAllocator;
 YipLoader_LinearAllocator gPostSegmentAllocator;
 
+void *gBasePointer;
+
 /* Early init, init, and release */
 const char *YipLoader_EarlyInit(void) {
 	/**
@@ -300,6 +302,8 @@ const char *YipLoader_LoadGame(void) {
 	LeafDoInit(gLeaf);
 	
 	free(so_path);
+	
+	gBasePointer = LeafGetSegment(gLeaf, 0, NULL);
 	
 	return NULL;
 }

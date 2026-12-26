@@ -20,6 +20,7 @@ FILES = [
 	'module.c',
 	'mods.c',
 	'args.c',
+	'debug.c',
 ]
 
 CSM_FILES = [
