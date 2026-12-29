@@ -1461,6 +1461,11 @@ void LeafSolveSymbolTable(Leaf *self) {
 	}
 }
 
+// Old Android binaries always started the .init_array and .fini_array lists
+// with -1, which they promptly ignored.
+// SEE: https://android.googlesource.com/platform/bionic/+/master/android-changes-for-ndk-developers.md#no-more-sentinels-in-preinit_array_init_array_fini_array-sections-of-executables-in-all-api-levels
+#define LEAF_IS_INIT_SENTINEL(p) (((size_t) (p)) == ((size_t)-1))
+
 typedef void (*InitFunc)(void) SYSV_ABI;
 
 void LeafDoInit(Leaf *self) {
@@ -1471,7 +1476,7 @@ void LeafDoInit(Leaf *self) {
 		
 		LOG("Func addr: <%p>\n", (void *) func);
 		
-		if (func) {
+		if (func && !LEAF_IS_INIT_SENTINEL(func)) {
 			func();
 		}
 	}
@@ -1681,7 +1686,7 @@ void LeafFinish(Leaf *self) {
 		
 		LOG("Func addr: <%p>\n", (void *) func);
 		
-		if (func) {
+		if (func && !LEAF_IS_INIT_SENTINEL(func)) {
 			func();
 		}
 	}
