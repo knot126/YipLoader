@@ -55,6 +55,8 @@
 // Use this when a function is suspected to be broken in some way
 #define SUS(NAME) LogHere("Possibly broken function called: " #NAME "()")
 
+#define GL_ERROR_CHECK(FUNC, DESC) { GLenum err = glGetError(); if (err != GL_NO_ERROR) { FatalError("%s(): %s: error 0x%X", #FUNC, DESC, err); } }
+
 // Helper macro for creating structures that replace opaque android strctures
 // with a custom structure. This is useful when a structure is passed in that
 // has opaque members but not opaque size, such as with pthreads. It
@@ -1284,6 +1286,7 @@ ANDROID_ABI void PREFIX(glDrawArrays)(GLenum mode, GLint first, GLsizei count) {
 
 ANDROID_ABI void PREFIX(glGenFramebuffers)(GLsizei n, GLuint *framebuffers) {
 	glGenFramebuffers(n, framebuffers);
+	GL_ERROR_CHECK(glGenFramebuffers, "generating framebuffer names");
 }
 // --------
 
@@ -1299,6 +1302,7 @@ ANDROID_ABI void PREFIX(glUseProgram)(GLuint program) {
 
 ANDROID_ABI void PREFIX(glGenRenderbuffers)(GLsizei n, GLuint *renderbuffers) {
 	glGenRenderbuffers(n, renderbuffers);
+	GL_ERROR_CHECK(glGenRenderbuffers, "generating renderbuffer names");
 }
 // --------
 
@@ -1319,6 +1323,7 @@ ANDROID_ABI GLuint PREFIX(glCreateShader)(GLenum type) {
 
 ANDROID_ABI void PREFIX(glBindBuffer)(GLenum target, GLuint buffer) {
 	glBindBuffer(target, buffer);
+	GL_ERROR_CHECK(glBindBuffer, "binding buffer");
 }
 // --------
 
@@ -1339,6 +1344,7 @@ ANDROID_ABI void PREFIX(glGetShaderInfoLog)(GLuint shader, GLsizei bufSize, GLsi
 
 ANDROID_ABI void PREFIX(glGenBuffers)(GLsizei n, GLuint *buffers) {
 	glGenBuffers(n, buffers);
+	GL_ERROR_CHECK(glGenBuffers, "generating buffer names");
 }
 // --------
 
@@ -1978,6 +1984,15 @@ ANDROID_ABI void* PREFIX(mmap)(void* param0,  size_t param1,  int param2,  int p
 #endif
 }
 // --------
+
+ANDROID_ABI int PREFIX(puts)(const char* param0) {
+	return puts(param0);
+}
+
+ANDROID_ABI int PREFIX(system)(const char* param0) {
+	return system(param0);
+}
+
 
 ANDROID_ABI EGLBoolean PREFIX(eglMakeCurrent)(EGLDisplay dpy, EGLSurface draw, EGLSurface read, EGLContext ctx) {
 	CMWindow_makeContextCurrent(gWindow);

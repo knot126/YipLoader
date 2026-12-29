@@ -199,6 +199,8 @@ static int CMWindow_getConfig(int *x, int *y, GLFWmonitor **fullScreenDisplay) {
 	return 0;
 }
 
+#define GLFW_ERROR_CHECK(WHAT) { const char *msg; int code = glfwGetError(&msg); if (code != GLFW_NO_ERROR) { FatalError("GLFW error during %s: %s (code 0x%08x)", WHAT, msg, code); } }
+
 CMWindow *CMWindow_create(const char *title, struct android_app *app) {
 	CMWindow *self = malloc(sizeof *self);
 	
@@ -243,12 +245,18 @@ CMWindow *CMWindow_create(const char *title, struct android_app *app) {
 	glfwSetKeyCallback(self->window, cm_process_key);
 	glfwMakeContextCurrent(self->window);
 	
+	GLFW_ERROR_CHECK("making context current");
+	
 	if (!gladLoadGLES2((GLADloadfunc) glfwGetProcAddress)) {
 		glfwDestroyWindow(self->window);
 		free(self);
 		FatalError("Could not load OpenGL ES 2.0");
 		return NULL;
 	}
+	
+	glfwMakeContextCurrent(self->window);
+	
+	GLFW_ERROR_CHECK("making context current");
 	
 	return self;
 }
@@ -300,6 +308,7 @@ void CMWindow_makeContextCurrent(CMWindow *self) {
 }
 
 void CMWindow_swapBuffers(CMWindow *self) {
+	glfwMakeContextCurrent(self->window);
 	glfwSwapBuffers(self->window);
 }
 

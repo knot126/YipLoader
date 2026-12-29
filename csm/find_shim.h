@@ -871,6 +871,12 @@ void *cm_find_shim(const char *name) {
 	else if (!strcmp(name, "dl_iterate_phdr")) {
 		return &cm_shim_dl_iterate_phdr;
 	}
+	else if (!strcmp(name, "system")) {
+		return &cm_shim_system;
+	}
+	else if (!strcmp(name, "puts")) {
+		return &cm_shim_puts;
+	}
 
 	return NULL;
 }
