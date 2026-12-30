@@ -4,9 +4,7 @@
 
 YipLoader is a (semi-)generic mod loader for older Android games, on both Android itself and PC. It loads before the game's native library and uses a custom ELF loader and hooking library, Leaf, to provide the minimum needed tools to modify games at runtime on even the newest versions of Android (as of Android 16).
 
-## Wait... on PC!?
-
-Yes (with asterisks)! YipLoader allows special, game-specific mods called *compatibility modules* to be created, which let Android games run near-natively on Linux and Windows by emulating only the APIs they need.
+Given the nature of the porting and modding scene, I should point out that YipLoader is 100% ~~foxxo~~ human-made work.
 
 ## Building
 
@@ -21,6 +19,8 @@ ndk-build
 You can download old versions of the Android NDK from [the Internet Archive](https://web.archive.org/web/*/dl.google.com/android/ndk/*).
 
 ### PC
+
+On PC, YipLoader allows special, game-specific mods called *compatibility modules* to be created, which let Android games run near-natively on Linux and Windows by emulating only the APIs they need.
 
 Currently the build process for PC is quite arcane (see `build-pc.py`), mainly because I hate every build system.
 
