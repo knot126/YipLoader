@@ -4,7 +4,7 @@
 
 YipLoader is a (semi-)generic mod loader for older Android games, on both Android itself and PC. It loads before the game's native library and uses a custom ELF loader and hooking library, Leaf, to provide the minimum needed tools to modify games at runtime on even the newest versions of Android (as of Android 16).
 
-Given the nature of the porting and modding scene, I should point out that YipLoader is 100% ~~foxxo~~ human-made work.
+Given the nature of the porting and modding scene right now, I should point out that YipLoader is 100% ~~foxxo~~ human-made work.
 
 ## Building
 
